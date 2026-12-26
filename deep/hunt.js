@@ -144,7 +144,7 @@ export function beatHunt(R) {
   if (R.hunt && R.s.iv && !R.iv && !(R.G && !R.G.dead) && R.y - R.start > 28 && R.mode === 'dig' && R.rnd() < .6) { R.iv = { t: 20, T: 20, k: 0, sp: 1.6 }; R.ev.push({ t: 'invade' }); }
 }
 function invade(R, dt) {
-  const I = R.iv; if (!I) return; I.t -= dt; const tier = tierOf(R), b = R.vb; if (I.t > 2.5 && (I.sp -= dt) <= 0 && R.en.length < 36) { I.sp = lerp(1.15, .62, clamp(tier / 7)); const ty = R.w.at(Math.max(0, R.y)).ty, two = R.rnd() < .3, f = two ? ['ant', 'bat', 'midge', 'midge', 'moth', 'ember', 'midge', 'leech'][ty] : 'mite', n = f === 'mite' ? 2 : 1; for (let i = 0; i < n; i++) { const e = spawn(R, { x: clamp(R.x + (R.rnd() - .5) * 11, 1.5, 38.5), y: (b ? Math.min(b[3] + 1.2, R.y + 12) : R.y + 9.5) + R.rnd() * 1.5, f }); e.woke = 1; e.calm = 0; e.iv = 1; } }
+  const I = R.iv; if (!I) return; I.t -= dt; const tier = tierOf(R), b = R.vb; if (I.t > 2.5 && (I.sp -= dt) <= 0 && R.en.length < 36) { I.sp = lerp(1.15, .62, clamp(tier / 7)); const ty = R.w.at(Math.max(0, R.y)).ty, two = R.rnd() < .3, f = two ? ['ant', 'bat', 'midge', 'midge', 'moth', 'ember', 'midge', 'leech'][ty] : 'mite', n = f === 'mite' ? 2 : 1; for (let i = 0; i < n; i++) { const e = spawn(R, { x: clamp(R.x + (R.rnd() - .5) * 11, 1.5, 38.5), y: (b ? Math.min(b[3] + 1.2, R.y + 17) : R.y + 9.5) + R.rnd() * 1.5, f }); e.woke = 1; e.calm = 0; e.iv = 1; } }
   if (I.t <= 0) { const v = R.unit * (5 + I.k * .25) * R.s.loot * (R.s.trophy || 1); R.val += v; R.hv += v; R.stat.iv = (R.stat.iv || 0) + 1; R.iv = null; R.ev.push({ t: 'ivwin', v, k: I.k }); }
 }
 
