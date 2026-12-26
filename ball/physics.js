@@ -20,8 +20,8 @@ export function swBox(px, py, dx, dy, hx, hy, R) {
     if (!swCircle(px - sx, py - sy, dx, dy, R)) return false; H.corner = true; return true;
   }
   let t0 = 0, t1 = 1, nx = 0, ny = 0;
-  if (dx > 1e-12 || dx < -1e-12) { const i = 1 / dx; let a = (-ex - px) * i, b = (ex - px) * i, n = -1; if (a > b) { const q = a; a = b; b = q; n = 1; } if (a > t0) { t0 = a; nx = n; ny = 0; } if (b < t1) t1 = b; if (t0 > t1) return false; } else if (px <= -ex || px >= ex) return false;
-  if (dy > 1e-12 || dy < -1e-12) { const i = 1 / dy; let a = (-ey - py) * i, b = (ey - py) * i, n = -1; if (a > b) { const q = a; a = b; b = q; n = 1; } if (a > t0) { t0 = a; nx = 0; ny = n; } if (b < t1) t1 = b; if (t0 > t1) return false; } else if (py <= -ey || py >= ey) return false;
+  if (dx > 1e-12 || dx < -1e-12) { const i = 1 / dx; let a = (-ex - px) * i, b = (ex - px) * i, n = -1; if (a > b) { const q = a; a = b; b = q; n = 1; } if (a >= t0) { t0 = a; nx = n; ny = 0; } if (b < t1) t1 = b; if (t0 > t1) return false; } else if (px <= -ex || px >= ex) return false;
+  if (dy > 1e-12 || dy < -1e-12) { const i = 1 / dy; let a = (-ey - py) * i, b = (ey - py) * i, n = -1; if (a > b) { const q = a; a = b; b = q; n = 1; } if (a >= t0) { t0 = a; nx = 0; ny = n; } if (b < t1) t1 = b; if (t0 > t1) return false; } else if (py <= -ey || py >= ey) return false;
   if (!nx && !ny) return false; const x = px + dx * t0, y = py + dy * t0;
   if ((x > hx || x < -hx) && (y > hy || y < -hy)) { const sx = x < 0 ? -hx : hx, sy = y < 0 ? -hy : hy; if (!swCircle(px - sx, py - sy, dx, dy, R)) return false; H.corner = true; return true; }
   H.t = t0; H.nx = nx; H.ny = ny; H.corner = false; return true;

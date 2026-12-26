@@ -36,7 +36,7 @@ export function screens(G) {
       const from = !run && marks.length > 1 ? h('div.from', marks.map(x => h('button' + (x === U.from ? '.on' : ''), { onclick: tap(() => { U.from = x; U.home(); }) }, x === 1 ? 'с начала' : marks.length > 3 ? x : 'с ' + x + '-го'))) : null;
       const tile = (i, t, s, on, b, c = '') => h('button.gt' + c, { onclick: tap(on) }, im(i), h('b', t), h('small', s), bd(b)), lose = f => () => run ? ask('Незаконченный забег пропадёт. Продолжить?', 'Да', f) : f();
       root.append(h('div.gx', h('div.top', h('button.chip.ib', { onclick: tap(() => api.exit()), 'aria-label': 'Все игры' }, im('m_back')), ...wallet(), h('span.sp'), h('button.chip.ib', { onclick: tap(() => U.settings()), 'aria-label': 'Настройки' }, im('gear'))), h('div.sp'), line, from, play,
-        h('div.tiles', tile('stages', 'Этапы', n ? `${n} из 120` : 'восемь миров', () => G.toMap()), tile('day', 'Вызов дня', r.n, () => U.day(lose), d.daily.d !== daySeed() ? 1 : 0), tile('arcade', 'Аркада', 'скоро', () => G.arcade(), 0, '.soon')),
+        h('div.tiles', tile('stages', 'Этапы', n ? `${n} из 120` : 'восемь миров', () => G.toMap()), tile('day', 'Вызов дня', r.n, () => U.day(lose), d.daily.d !== daySeed() ? 1 : 0), tile('arcade', 'Аркада', d.arc ? 'дальше, волна ' + d.arc.w : d.best.wave ? 'рекорд ' + d.best.wave : 'лови и бей', () => G.arcade())),
         h('div.dock', h('button', { onclick: tap(() => U.lab()) }, im('lab'), 'Мастерская', bd(canLab())), h('button', { onclick: tap(() => U.skins()) }, im('skins'), 'Облики'), h('button', { onclick: tap(() => U.awards()) }, im('awards'), 'Награды', bd(canAw())))));
     },
     bye() { root.classList.add('bye'); cur = 'bye'; },
