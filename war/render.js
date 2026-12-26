@@ -19,10 +19,13 @@ export class Render {
   constructor(api, art) { this.api = api; this.art = art; this.bg = null; this.corpses = []; this.slashes = []; this.sparksT = 0; this.v = { cam: 400, k: 1, gy: 400, ky: .62, w: 390, h: 844 }; this.items = []; this.snow = []; this.sh = new Map(); this.light = null; this.zoom = 1; this.edge = 0;
     const c = document.createElement('canvas'); c.width = 64; c.height = 24; const g = c.getContext('2d'), q = g.createRadialGradient(32, 12, 0, 32, 12, 32); g.setTransform(1, 0, 0, .375, 0, 7.5); q.addColorStop(0, 'rgba(16,10,30,.5)'); q.addColorStop(.6, 'rgba(16,10,30,.32)'); q.addColorStop(1, 'rgba(16,10,30,0)'); g.fillStyle = q; g.fillRect(0, -20, 64, 64); this.shadow = c;
     const v = document.createElement('canvas'); v.width = 4; v.height = 64; const vg = v.getContext('2d'), vq = vg.createLinearGradient(0, 0, 0, 64); vq.addColorStop(0, 'rgba(20,10,30,.34)'); vq.addColorStop(1, 'rgba(20,10,30,0)'); vg.fillStyle = vq; vg.fillRect(0, 0, 4, 64); this.shade = v; }
-  sils(at) { let o = this.sh.get(at); if (!o) this.sh.set(at, o = { w: sil(at, '#ffffff'), i: sil(at, '#7fdcff') }); return o; }
-  warm() { for (const k of ['own', 'own2', 'foe', 'beasts', 'boss1', 'boss2', 'world']) if (this.art[k]) this.sils(this.art[k]);
-    // картинки уходят в видеопамять при первом рисовании: делаем это на загрузке, а не рывком посреди боя
-    const g = this.api.g, P = this.primed ||= new Set(), L = [...Object.values(this.art).map(a => a?.img), ...[...this.sh.values()].flatMap(o => [o.w, o.i]), ...Object.values(this.bg || {})]; g.save(); for (const i of L) if (i && (i.width || i.naturalWidth) && !P.has(i)) { P.add(i); try { g.drawImage(i, 0, 0, 2, 2); g.drawImage(i, 0, 0, 64, 64, 0, 0, 2, 2); } catch (e) { P.delete(i); } } g.restore(); if (P.size > 60) P.clear(); }
+  sils(at) { let o = this.sh.get(at); if (!o) this.sh.set(at, o = {}); o.w ||= sil(at, '#ffffff'); o.i ||= sil(at, '#7fdcff'); return o; }
+  // подготовка по шагам: силуэты, потом первая отрисовка каждой картинки. Один шаг на кадр, чтобы не было рывка в бою
+  warmSteps(bg) {
+    const st = [], P = this.primed ||= new WeakSet(), g = this.api.g, prime = i => { if (!i || P.has(i)) return 0; P.add(i); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .01; g.drawImage(i, 0, 0, 2, 2); g.restore(); return 1; };
+    for (const k of ['own', 'own2', 'foe', 'beasts', 'boss1', 'boss2', 'world']) { const a = this.art[k]; if (!a) continue; if (!P.has(a.img)) st.push(() => prime(a.img)); let o = this.sh.get(a); if (!o) this.sh.set(a, o = {}); if (!o.w) st.push(() => (o.w ||= sil(a, '#ffffff'), 1)); if (!o.i) st.push(() => (o.i ||= sil(a, '#7fdcff'), 1)); st.push(() => prime(o.w), () => prime(o.i)); }
+    for (const k of ['gear', 'icons']) if (this.art[k] && !P.has(this.art[k].img)) st.push(() => prime(this.art[k].img)); for (const i of Object.values(bg || {})) if (!P.has(i)) st.push(() => prime(i)); return st;
+  }
   layout(w, h, safe, land) { const v = this.v; v.w = w; v.h = h; v.land = land; const want = land ? clamp(h / 480, .62, 1.35) : clamp(w / 395, .84, 1.35); v.k = want * this.zoom; v.ky = land ? .5 : .8; const lane = D * v.ky * v.k; if (land) v.gy = Math.max(safe.top + 96, h - lane - Math.max(92, h * .24)); else v.gy = Math.round(clamp(h - lane - 226, safe.top + 210, h * .5)); }
   sx(x) { return (x - this.v.cam) * this.v.k + this.v.w / 2; }
   sy(y, z = 0) { return this.v.gy + (y * this.v.ky - z) * this.v.k; }

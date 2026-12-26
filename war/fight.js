@@ -12,7 +12,7 @@ export const DEMO = {
   wall: [pts2(10, t => [0, -.5 + t])], ring: [pts2(24, t => [Math.sin(t * 6.3) * .42, -Math.cos(t * 6.3) * .42])], bolt: [[[-.6, -.3], [-.2, .3], [.2, -.3], [.6, .3]]],
   charge: [[[-.65, 0], [.6, 0], [.28, -.32], [.6, 0], [.28, .32]]], banner: [[[-.45, 0], [-.12, .36], [.5, -.42]]], vortex: [pts2(44, t => [Math.cos(t * 16) * (.05 + t * .45), Math.sin(t * 16) * (.05 + t * .45)])], trap: [pts2(6, t => [-.4 + t * .8, -.4 + t * .8]), pts2(6, t => [.4 - t * .8, -.4 + t * .8])],
 };
-const ORD = [['home', 'home', 'Домой'], ['def', 'def', 'Держать'], ['att', 'att', 'В атаку']];
+const ORD = [['home', 'home', 'Защита'], ['def', 'def', 'Держать'], ['att', 'att', 'В атаку']];
 export const CSS = `
 .war-hud{position:absolute;inset:0;isolation:isolate;z-index:0;pointer-events:none!important;font-family:var(--txt)}
 .war-hud button,.war-hud .hit{pointer-events:auto}
@@ -33,8 +33,7 @@ export const CSS = `
 .war-card s{position:absolute;top:3px;right:4px;min-width:19px;height:19px;border-radius:10px;background:var(--a);color:#2a1010;font-size:12px;font-weight:900;text-decoration:none;line-height:19px;z-index:2}
 .war-card.no{filter:saturate(.35) brightness(.72)}
 .war-card:active,.war-ord button:active,.war-pen:active,.war-act:active{transform:translateY(2px)}
-.war-pen{position:relative;border-radius:20px;background:linear-gradient(#fff3dc,#f2cf98);color:#2a1010;overflow:hidden;box-shadow:inset 0 -6px 0 rgba(120,60,20,.35),0 0 0 3px rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900}
-.war-pen .f{position:absolute;left:0;right:0;bottom:0;top:0;background:linear-gradient(#3a63ff,#122a8c);transform-origin:bottom;opacity:.92}
+.war-pen{position:relative;border-radius:20px;background:linear-gradient(#3560f4,#182f98) no-repeat bottom/100% var(--ink,0%),#f8e2ba;color:#2a1010;box-shadow:inset 0 -6px 0 rgba(120,60,20,.35),0 0 0 3px rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900}
 .war-pen img{width:64px;height:64px;position:relative;object-fit:contain}.war-pen b{position:relative;font-size:17px;color:#fff;text-shadow:0 2px 0 #0b1546,0 0 5px #0b1546;font-variant-numeric:tabular-nums}
 .war-pen.on{box-shadow:0 0 0 4px var(--a)}.war-pen.red{animation:warred .5s infinite alternate}@keyframes warred{to{box-shadow:0 0 0 7px #ff3048}}
 .war-lead{position:absolute;inset:0}
@@ -61,10 +60,21 @@ export const CSS = `
 @media (orientation:landscape){.war-bot{grid-template-columns:auto minmax(0,1fr) 92px;background:linear-gradient(rgba(29,16,22,0),rgba(29,16,22,.94) 14px);padding-top:8px}.war-ord{grid-template-columns:repeat(3,54px)}.war-ord button{height:auto;min-height:64px}.war-ord span{display:none}.war-ord img{width:32px;height:32px}.war-cards{margin-top:0}.war-card{height:74px;flex-basis:62px}.war-card>img{height:46px}.war-pen img{width:44px;height:44px}.war-pen b{font-size:15px}.war-tip{font-size:15px}.war-top>.war-ic{margin-left:auto}.war-mid{top:calc(var(--st) + 11px)}.war-goal{margin-bottom:28px}.war-mid.boss .war-goal{margin:0 0 55px!important}.war-figs{margin-top:44px}.war-mid.boss .war-figs{margin-top:90px}.war-big{font-size:clamp(20px,3.2vw,44px)}}
 @media (min-width:900px) and (min-height:600px){.war-bot{max-width:1000px;margin:0 auto;border-radius:22px 22px 0 0}.war-card{height:88px;flex-basis:76px}.war-card>img{height:58px}}`;
 
+// репетиция: настоящий бой, прокрученный на несколько секунд, рисуется в невидимый холст, а его кнопки стоят почти прозрачными.
+// Видеодрайвер собирает шейдеры, пока игрок читает задание. Звука, записи и событий нет
+export async function rehearse(G, cfg, bg, tick) {
+  const a = G.api, R = G.render, v = { ...R.v }, old = R.bg, fxT = G.fx; let f; const back = () => { Object.assign(R.v, v); R.bg = old; };
+  try {
+    const c = document.createElement('canvas'); c.width = Math.ceil(a.w * a.dpr); c.height = Math.ceil(a.h * a.dpr); const g = c.getContext('2d'); g.scale(a.dpr, a.dpr);
+    R.setBg(bg); f = new Fight(G, cfg, { key: {}, kind: 'camp', noSave: true, title: BATTLES[cfg.i || 0].n, sub: 'Готовься' }); f.el.root.style.opacity = .012; f.el.root.style.pointerEvents = 'none'; for (const b of f.el.root.querySelectorAll('button,.hit')) b.style.pointerEvents = 'none'; a.ui.prepend(f.el.root); f.note('Враг идёт в атаку'); f.nudge(f.el.pop?.parentNode);
+    for (let i = 0; i < 900 && !f.s.over && !G.busy && !G.fight; i++) { step(f.s, .05, { cmd: [], hero: { mx: 0, my: 0 } }); f.s.ev.length = 0; if (i % 45 === 44) { back(); await tick(); } } if (G.busy || G.fight) return; R.setBg(bg); f.resize(); const m = f.s.units.find(u => !u.tm && !u.b.fix); if (m) f.cam = R.v.cam = m.x; f.fx.burst(f.cam, R.Y(150, 40), 8, { kind: 'spark', color: '#fff3c0' }); f.fx.burst(f.cam, R.Y(150, 40), 8, { color: '#101426', gravity: 600 }); f.fx.ring(f.cam, R.Y(150), 80, '#ffd84a', .5, 8); f.fx.text(f.cam, R.Y(150, 80), '24', '#fff', 20); const fv = { ...R.v }, fb = R.bg;
+    for (let k = 0; k < 4 && !G.fight && !G.busy; k++) { Object.assign(R.v, fv); R.bg = fb; for (const u of f.s.units.slice(0, 6)) u.hitT = R.t; f.draw(g, a.w, a.h, 1 / 60); back(); a.g.save(); a.g.globalAlpha = .01; a.g.drawImage(c, 0, 0, 4, 4); a.g.restore(); await tick(); }
+  } catch (e) { console.debug('репетиция', e.message); } finally { back(); if (!G.fight) { R.corpses.length = 0; fxT.clear(); } const r = f?.el?.root; if (r) setTimeout(() => r.remove(), G.fight ? 0 : 700); }
+}
 export class Fight {
   constructor(G, cfg, o = {}) {
     this.G = G; this.api = G.api; this.R = G.render; this.S = G.S; this.cfg = cfg; this.o = o; this.fx = G.fx; this.fx.clear(); this.R.corpses.length = this.R.slashes.length = 0; this.R.snow.length = 0; this.R.aim = null;
-    this.s = o.saved ? restore(cfg, o.saved) : create(cfg); this.inp = { cmd: [], hero: { mx: 0, my: 0 } }; this.cmd = []; this.keys = new Set(); this.ptr = new Map(); this.joy = null; this.aim = null; this.pen = null; this.focus = 5; this.auto = true; this.shown = {}; this.endT = 0; this.hudT = 0; this.saveT = 8; this.camV = 0; this.tipQ = []; this.pop = 0; this.combo = 0; this.bot = null; this.kills = 0; this.mode = o.mode || null; this.big = [];
+    this.s = o.saved ? restore(cfg, o.saved) : create(cfg); if (this.s.st1 && !['hold', 'night', 'endless'].includes(cfg.type)) this.s.T[0].base = 1; this.inp = { cmd: [], hero: { mx: 0, my: 0 } }; this.cmd = []; this.keys = new Set(); this.ptr = new Map(); this.joy = null; this.aim = null; this.pen = null; this.focus = 5; this.auto = true; this.shown = {}; this.endT = 0; this.hudT = 0; this.saveT = 8; this.camV = 0; this.tipQ = []; this.pop = 0; this.combo = 0; this.bot = null; this.kills = 0; this.mode = o.mode || null; this.big = [];
     const s = this.s; this.cam = s.hero ? s.by.get(s.hero)?.x ?? 300 : cfg.type === 'puzzle' ? s.L / 2 : 330; this.build(); this.resize(); this.R.v.cam = this.clampCam(this.cam); this.cam = this.R.v.cam; if (this.mode) this.mode.start?.(this);
     if (cfg.type === 'boss') this.say(BOSSES[cfg.boss].n, 'Скоро проснётся'); else if (o.title) this.say(o.title, o.sub);
   }
@@ -75,9 +85,9 @@ export class Fight {
   build() {
     const s = this.s, T = s.T[0], img = n => h('img', { src: this.icon(n), alt: '', draggable: 'false' }); this.el = {}; const E = this.el;
     E.gold = h('b', '0'); E.pop = h('b', '0'); E.goal = h('div.war-goal', ''); E.top = h('div.war-top', !T.p.noEco && h('div.pill', img('gold'), E.gold), !T.p.noEco && h('div.pill', img('pop'), E.pop), h('button.war-ic', { 'aria-label': 'Пауза', onclick: () => this.pause() }, img('pause')));
-    E.ord = {}; const ord = h('div.war-ord', ORD.map(([o, i, n]) => E.ord[o] = h('button', { onclick: () => this.order(o) }, img(i), h('span', n)))); E.cards = {}; const un = T.p.noEco ? [] : T.p.units;
+    E.ord = {}; const ord = h('div.war-ord', ORD.map(([o, i, n]) => E.ord[o] = h('button', { title: n, onclick: () => this.order(o) }, img(i), h('span', n)))); E.cards = {}; const un = T.p.noEco ? [] : T.p.units;
     const cards = h('div.war-cards.scrollx', un.map(k => { const c = { q: h('s', ''), n: h('u', ''), i: h('i') }; c.el = h('button.war-card', { 'aria-label': UNITS[k].n, onclick: () => this.hire(k) }, c.i, img('u_' + k), h('b', Math.round(UNITS[k].cost * (T.p.costK || 1))), c.n, c.q); E.cards[k] = c; return c.el; }));
-    E.penF = h('div.f'); E.penN = h('b', '0'); E.pen = h('button.war-pen', { 'aria-label': 'Перо', onclick: () => this.pen ? this.penOff() : this.penOn() }, E.penF, img('pen'), E.penN); const hasOrd = !['puzzle', 'duel'].includes(s.cfg.type);
+    E.penN = h('b', '0'); E.pen = h('button.war-pen', { 'aria-label': 'Перо', onclick: () => this.pen ? this.penOff() : this.penOn() }, img('pen'), E.penN); const hasOrd = !['puzzle', 'duel'].includes(s.cfg.type);
     E.bot = h('div.war-bot', this.api.w > this.api.h ? [hasOrd ? ord : h('span'), cards, E.pen] : [h('div', hasOrd && ord, un.length ? cards : null), E.pen]);
     const act = (cls, ic, name, down, up) => { const b = h('div.war-act.hit' + cls, { 'aria-label': name }, h('div.cd'), img(ic)); b.addEventListener('pointerdown', e => { e.preventDefault(); C.unlockAudio(); try { b.setPointerCapture(e.pointerId); } catch { } b.style.transform = 'scale(.93)'; down(e); }); const u = e => { b.style.transform = ''; up?.(e); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointermove', e => this.aim?.id === 'b' + e.pointerId && this.aimMove(e.clientX, e.clientY)); return b; };
     E.atk = act('.atk', 'atk', 'Удар', e => { const u = this.hero; if (u?.b.proj) this.aimStart('b' + e.pointerId, e.clientX, e.clientY); else this.atkQ = .16; }, e => this.aim?.id === 'b' + e.pointerId && this.aimEnd()); E.spec = act('', 'spec', 'Приём', () => this.specQ = .3); E.blk = act('', 'block', 'Блок', () => { this.blk = true; this.blkQ = true; }, () => this.blk = false); E.exit = h('button.war-ic', { style: { position: 'absolute' }, 'aria-label': 'Отпустить бойца', onclick: () => this.lead(0) }, img('x')); E.lead = h('div.war-lead', E.atk, E.spec, E.blk, E.exit); E.lead.style.display = 'none';
@@ -95,7 +105,7 @@ export class Fight {
     for (const c of E.bot.querySelectorAll('.war-ord,.war-cards')) c.style.visibility = on ? 'hidden' : ''; E.bot.style.background = on ? 'none' : ''; E.bot.style.pointerEvents = 'none'; E.pen.style.cssText = on && !land ? 'position:absolute;right:' + (a.safe.right + 14) + 'px;bottom:' + (a.safe.bottom + 14) + 'px;width:78px;height:98px' : '';
   }
   hudNow() { this.el.mid.classList.toggle('boss', !!this.s.boss);
-    const s = this.s, T = s.T[0], E = this.el, set = (el, v) => { if (el._v !== v) { el._v = v; el.textContent = v; } }; set(E.gold, fmt(T.gold)); const lim = T.popMax + T.m.popMax; set(E.pop, T.pop + '/' + lim); E.pop.style.color = T.pop >= lim ? '#ff8a7a' : ''; set(E.goal, this.goal()); const I = maxInk(s, T); set(E.penN, String(Math.floor(T.ink))); E.penF.style.transform = `scaleY(${clamp(T.ink / I)})`; E.pen.classList.toggle('red', s.red.length > 0 && !this.pen);
+    const s = this.s, T = s.T[0], E = this.el, set = (el, v) => { if (el._v !== v) { el._v = v; el.textContent = v; } }; set(E.gold, fmt(T.gold)); const lim = T.popMax + T.m.popMax; set(E.pop, T.pop + '/' + lim); E.pop.style.color = T.pop >= lim ? '#ff8a7a' : ''; set(E.goal, this.goal()); const I = maxInk(s, T); set(E.penN, String(Math.floor(T.ink))); const pl = Math.round(clamp(T.ink / I) * 50) * 2 + '%'; if (E.pen._p !== pl) { E.pen._p = pl; E.pen.style.setProperty('--ink', pl); } E.pen.classList.toggle('red', s.red.length > 0 && !this.pen);
     for (const [o, b] of Object.entries(E.ord)) b.classList.toggle('on', T.order === o); const cnt = {}, q = {}; for (const u of s.units) if (!u.tm && !u.life) cnt[u.k] = (cnt[u.k] || 0) + 1; for (const k of T.q) q[k] = (q[k] || 0) + 1;
     for (const [k, c] of Object.entries(E.cards)) { const no = !canHire(s, T, k); if (c.no !== no) c.el.classList.toggle('no', c.no = no); set(c.n, String(cnt[k] || 0)); c.n.style.display = cnt[k] ? '' : 'none'; set(c.q, q[k] ? '+' + q[k] : ''); c.q.style.display = q[k] ? '' : 'none'; const p = T.q[0] === k ? clamp(T.qt / UNITS[k].tr) : 0; c.i.style.transform = `scaleY(${p.toFixed(2)})`; }
     const u = this.hero; if (u) { const cd = (el, p) => el.firstChild.style.setProperty('--p', Math.round(clamp(p) * 100) + '%'); cd(E.spec, u.b.skd ? u.sk / u.b.skd : 0); cd(E.blk, 1 - (u.guard ?? 100) / 100); } const fx = this.front(), off = !this.auto && !this.hero && Math.abs(fx - this.cam) > this.R.v.w / this.R.v.k * .62; if (E.front._v !== off) { E.front._v = off; E.front.style.display = off ? '' : 'none'; } if (off) E.front.firstChild.style.transform = fx < this.cam ? 'scaleX(-1)' : '';
@@ -123,7 +133,11 @@ export class Fight {
 
   /* ---------- приказы ---------- */
   hire(k) { this.cmd.push({ t: 'hire', k }); }
-  order(o) { this.cmd.push({ t: 'order', o }); this.auto = true; }
+  order(o) {
+    const T = this.s.T[0], own = this.s.flags.filter(f => f.own === 0).map(f => f.i).sort((a, b) => a - b), c = { t: 'order', o };
+    if (o === 'def' && this.s.flags.length) { const L = [-1, ...own]; c.line = T.order === 'def' ? L[(L.indexOf(T.base || T.rally >= 0 ? T.rally : own[own.length - 1]) + 1) % L.length] : -1; this.note(c.line < 0 ? 'Держим линию у базы' : `Держим флажок ${own.indexOf(c.line) + 1}`); }
+    if (o === 'home') this.note('Все на защиту, шахтёры тоже'); this.cmd.push(c); this.auto = true;
+  }
   lead(id) { this.cmd.push({ t: 'lead', id }); }
 
   /* ---------- перо ---------- */
