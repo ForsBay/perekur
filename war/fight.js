@@ -5,6 +5,7 @@ import { create, step, inkCost, maxInk, canHire, heavyFull, snapshot, restore, s
 import { recognize, plen, linesCross } from './figures.js';
 import { makeBot } from './bot.js';
 import { SETC, px } from './render.js';
+import { Hud } from './hud.js';
 const { h, TAU, clamp, lerp, damp, dist, fmt, mmss } = C, INK = ['#10142a', '#1b2250', '#0a0c16'], RED = ['#7d0f24', '#4a0614', '#b01c38'];
 const pts2 = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 // образцы росчерков для показа «как рисовать», в долях экрана
@@ -13,130 +14,94 @@ export const DEMO = {
   charge: [[[-.65, 0], [.6, 0], [.28, -.32], [.6, 0], [.28, .32]]], banner: [[[-.45, 0], [-.12, .36], [.5, -.42]]], vortex: [pts2(44, t => [Math.cos(t * 16) * (.05 + t * .45), Math.sin(t * 16) * (.05 + t * .45)])], trap: [pts2(6, t => [-.4 + t * .8, -.4 + t * .8]), pts2(6, t => [.4 - t * .8, -.4 + t * .8])],
 };
 const ORD = [['home', 'home', 'Защита', 'Z'], ['def', 'def', 'Держать', 'X'], ['att', 'att', 'В атаку', 'C']];
-const key = t => h('em.war-key', { 'aria-hidden': 'true' }, t);                 // клавиша на кнопке, видна только с мышью и клавиатурой
+const key = t => h('em.war-key', { 'aria-hidden': 'true' }, t), im = () => h('i.im');   // места под клавишу и значок: сами они нарисованы на холсте (hud.js)
 export const CSS = `
-.war-hud{position:absolute;inset:0;isolation:isolate;z-index:0;pointer-events:none!important;font-family:var(--txt)}
-.war-hud button,.war-hud .hit{pointer-events:auto}
-.war-top{position:absolute;top:calc(var(--st) + 8px);left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);display:flex;gap:6px;align-items:center}
-.war-top .pill{height:38px;padding:0 11px 0 6px;font-size:16px;background:rgba(29,12,20,.78)}
-.war-top .pill img{width:27px;height:27px}
-.war-ic{width:46px;height:46px;border-radius:14px;background:rgba(29,12,20,.78);display:grid;place-items:center}.war-ic img{width:26px;height:26px;object-fit:contain}
-.war-bot{position:absolute;left:0;right:0;bottom:0;padding:9px calc(var(--sr) + 8px) calc(var(--sb) + 9px) calc(var(--sl) + 8px);background:linear-gradient(rgba(29,16,22,.0),#1d1016 16px);display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:stretch}
+.war-hud{height:0;pointer-events:none!important;font-family:var(--txt)}
+.war-hud button,.war-hud .hit{pointer-events:auto}.war-hud button>*,.war-hud .hit>*{visibility:hidden}.war-hud .im{display:inline-block}
+.war-ic{position:absolute;width:46px;height:46px}.war-pause{top:calc(var(--st) + 8px);right:calc(var(--sr) + 8px)}
+.war-bot{position:absolute;left:0;right:0;bottom:0;padding:9px calc(var(--sr) + 8px) calc(var(--sb) + 9px) calc(var(--sl) + 8px);display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:stretch}
 .war-ord{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.war-ord button{height:50px;border-radius:13px;background:var(--panel2);display:flex;align-items:center;justify-content:center;gap:3px;font-weight:900;font-size:12.5px;padding:0 2px 3px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
-.war-ord img{width:25px;height:25px;object-fit:contain}.war-ord .on{background:linear-gradient(var(--a),var(--a2));color:#2a1010}
+.war-ord button{position:relative;height:50px;display:flex;align-items:center;justify-content:center;gap:3px;font-weight:900;font-size:12.5px;padding:0 2px 3px}
+.war-ord .im{width:25px;height:25px}
 .war-cards{display:flex;gap:6px;margin-top:7px;padding-bottom:1px}
-.war-card{position:relative;flex:0 0 64px;height:86px;border-radius:14px;background:var(--panel2);box-shadow:inset 0 -4px 0 rgba(0,0,0,.3);overflow:hidden;text-align:center}
-.war-card>img{width:62px;height:59px;object-fit:contain;object-position:50% 0;margin-top:2px;position:relative}
-.war-card b{position:absolute;left:0;right:0;bottom:0;height:24px;line-height:20px;font-size:14px;z-index:2;background:rgba(20,8,14,.72);color:#ffe08a}
-.war-card i{position:absolute;inset:0;background:rgba(255,200,61,.42);transform:scaleY(0);transform-origin:bottom}
-.war-card u{position:absolute;top:3px;left:4px;min-width:19px;height:19px;border-radius:10px;background:rgba(20,8,14,.8);font-size:12px;font-weight:900;text-decoration:none;line-height:19px;padding:0 4px;z-index:2}
-.war-card s{position:absolute;top:3px;right:4px;min-width:19px;height:19px;border-radius:10px;background:var(--a);color:#2a1010;font-size:12px;font-weight:900;text-decoration:none;line-height:19px;z-index:2}
-.war-card:after{content:'';position:absolute;inset:0;z-index:2;border-radius:14px;background:#2c1c26;opacity:0}.war-card.no:after{opacity:.5}
-.war-card:active,.war-ord button:active,.war-pen:active,.war-act:active{transform:translateY(2px)}
-.war-pen{position:relative;border-radius:20px;background:linear-gradient(#3560f4,#182f98) no-repeat bottom/100% var(--ink,0%),#6b4453;color:#2a1010;box-shadow:inset 0 -6px 0 rgba(120,60,20,.35),0 0 0 3px rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900}
-.war-pen img{width:64px;height:64px;position:relative;object-fit:contain}.war-pen b{position:relative;font-size:17px;color:#fff;text-shadow:0 2px 0 #0b1546,0 0 5px #0b1546;font-variant-numeric:tabular-nums}
-.war-pen.on{box-shadow:0 0 0 4px var(--a)}.war-pen:after{content:'';position:absolute;inset:-7px;border-radius:27px;border:7px solid #ff3048;opacity:0;pointer-events:none}.war-pen.red:after{animation:warred .5s infinite alternate}@keyframes warred{to{opacity:1}}
-.war-lead{position:absolute;inset:0}
-.war-act{position:absolute;border-radius:50%;display:grid;place-items:center;background:rgba(77,44,57,.92);box-shadow:inset 0 -5px 0 rgba(0,0,0,.32),0 0 0 3px rgba(255,255,255,.12);touch-action:none}
-.war-act img{width:62%;height:62%;object-fit:contain;pointer-events:none}.war-act.atk{background:linear-gradient(var(--a),var(--a2))}.war-act.atk:after{content:'';position:absolute;inset:-7px;border-radius:50%;border:7px solid #fff3a0;opacity:0}.war-act.atk.ok:after{opacity:1}
-.war-act .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(12,4,10,.72) var(--p,0%),transparent 0)}
-.war-act span{position:absolute;bottom:-17px;font-size:12px;font-weight:900;text-shadow:0 1px 3px #000;white-space:nowrap}
-.war-tip{display:flex;align-items:center;gap:9px;width:max-content;max-width:86%;background:#fff8ea;color:#2a1420;font-weight:900;font-size:16px;line-height:1.15;border-radius:15px;padding:8px 15px 9px 9px;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:pop .3s cubic-bezier(.2,1.5,.4,1)}
-.war-tip img{width:36px;height:36px;object-fit:contain}
-.war-hl{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--a2)!important;animation:pulse 1s infinite}
-.war-mid{position:absolute;left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);top:calc(var(--st) + 84px);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
-.war-goal{font-weight:900;font-size:13.5px;line-height:1.15;white-space:nowrap;padding:4px 12px 5px;border-radius:11px;background:rgba(29,16,22,.78);color:#fff8ea}
-.war-goal:empty{visibility:hidden;height:26px;padding:0}.war-mid.boss .war-goal:not(:empty){margin-top:36px}
-.war-big{text-align:center;font:400 clamp(23px,6.6vw,46px)/1.08 var(--disp);color:#1d1016;animation:warbig 2.1s both}
-.war-big span{display:block;text-shadow:3px 0px 0 #fff8ea,-3px 0px 0 #fff8ea,0px 3px 0 #fff8ea,0px -3px 0 #fff8ea,2px 2px 0 #fff8ea,-2px 2px 0 #fff8ea,2px -2px 0 #fff8ea,-2px -2px 0 #fff8ea,3px 1px 0 #fff8ea,-3px 1px 0 #fff8ea,1px -3px 0 #fff8ea,-1px -3px 0 #fff8ea,0 6px 0 rgba(29,16,22,.35)}
-.war-big small{display:inline-block;font:800 15px/1.25 var(--txt);margin-top:9px;padding:4px 12px 5px;border-radius:11px;background:rgba(29,16,22,.82);color:#fff8ea}
-.war-note{background:#ffe48a;color:#2a1420;font-weight:900;font-size:15px;line-height:1.2;border-radius:12px;padding:6px 14px 7px;box-shadow:0 4px 12px rgba(0,0,0,.3);animation:pop .22s cubic-bezier(.2,1.4,.4,1);text-align:center}
-.war-mid.big .war-tip,.war-hud.pen .war-goal,.war-hud.pen .war-big{display:none}
-@keyframes warbig{0%{transform:scale(2.2);opacity:0}12%{transform:scale(1);opacity:1}82%{transform:scale(1);opacity:1}100%{transform:translateY(-24px);opacity:0}}
-.war-hud.pen .war-top,.war-hud.pen .war-cards,.war-hud.pen .war-ord,.war-hud.pen .war-lead{opacity:.28;transition:opacity .12s}
-.war-figs{width:100%;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 8px}.war-figs div{width:44px;text-align:center;font-weight:900;font-size:12px;color:#2a1420;background:#fff8ea;border-radius:11px;padding:3px 0 2px;box-shadow:0 3px 8px rgba(0,0,0,.3)}.war-figs img{width:34px;height:34px;object-fit:contain;display:block;margin:0 auto}.war-figs .no{opacity:.45}
-@keyframes war-no{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}.war-no{animation:war-no .36s;box-shadow:0 0 0 3px #ff5a4a!important}
-@media (orientation:portrait){.war-top>.war-ic{margin-left:auto}.war-ord button{height:54px;flex-direction:column;gap:0;font-size:12px;line-height:1.1;padding:0 2px 5px}.war-ord img{width:25px;height:25px}}
-@media (orientation:landscape){.war-bot{grid-template-columns:auto minmax(0,1fr) 92px;background:linear-gradient(rgba(29,16,22,0),rgba(29,16,22,.94) 14px);padding-top:8px}.war-ord{grid-template-columns:repeat(3,60px)}.war-ord button{height:auto;min-height:64px;flex-direction:column;gap:1px;font-size:12px;line-height:1.1;padding:0 1px 4px}.war-ord img{width:32px;height:32px}.war-cards{margin-top:0}.war-card{height:74px;flex-basis:62px}.war-card>img{height:46px}.war-pen img{width:44px;height:44px}.war-pen b{font-size:15px}.war-tip{font-size:15px}.war-top>.war-ic{margin-left:auto}.war-mid{top:calc(var(--st) + 11px)}.war-goal{margin-bottom:28px}.war-mid.boss .war-goal{margin:0 0 55px!important}.war-figs{margin-top:44px}.war-mid.boss .war-figs{margin-top:90px}.war-big{font-size:clamp(20px,3.2vw,44px)}}
-@media (min-width:900px) and (min-height:600px){.war-bot{max-width:1280px;margin:0 auto;border-radius:22px 22px 0 0}.war-card{height:88px;flex-basis:76px}.war-card>img{height:58px}}
-@media (orientation:landscape){.war-bot.bare{background:none!important;margin-right:0}}
-@media (orientation:landscape) and (min-width:900px) and (min-height:600px){.war-ord{grid-template-columns:repeat(3,94px)}.war-ord button{font-size:15.5px;gap:2px}.war-ord img{width:40px;height:40px}}
-.war-key{display:none;position:absolute;z-index:3;min-width:19px;height:19px;line-height:19px;border-radius:6px;padding:0 4px;background:#fff8ea;color:#2a1420;font-weight:900;font-style:normal;font-size:12px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.45)}
-@media (any-pointer:fine) and (min-width:900px) and (min-height:600px){.war-key{display:block}.war-ord button{position:relative}.war-ord .war-key,.war-pen .war-key{top:5px;left:5px}.war-card .war-key{left:4px;bottom:3px;min-width:17px}.war-card .war-key~b,.war-card b{padding-left:14px}.war-act .war-key,.war-lead .war-ic .war-key{right:2px;bottom:2px}}`;
+.war-card{position:relative;flex:0 0 64px;height:86px;overflow:hidden;text-align:center}
+.war-card>.im{width:62px;height:59px;margin-top:2px;position:relative}
+.war-pen{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900}
+.war-pen .im{width:64px;height:64px}.war-pen .tx{font-size:17px}
+.war-act{position:absolute;border-radius:50%;touch-action:none}
+@media (orientation:portrait){.war-ord button{height:54px;flex-direction:column;gap:0;font-size:12px;line-height:1.1;padding:0 2px 5px}}
+@media (orientation:landscape){.war-bot{grid-template-columns:auto minmax(0,1fr) 92px;padding-top:8px}.war-ord{grid-template-columns:repeat(3,60px)}.war-ord button{height:auto;min-height:64px;flex-direction:column;gap:1px;font-size:12px;line-height:1.1;padding:0 1px 4px}.war-ord .im{width:32px;height:32px}.war-cards{margin-top:0}.war-card{height:74px;flex-basis:62px}.war-card>.im{height:46px}.war-pen .im{width:44px;height:44px}.war-pen .tx{font-size:15px}}
+@media (min-width:900px) and (min-height:600px){.war-bot{max-width:1280px;margin:0 auto}.war-card{height:88px;flex-basis:76px}.war-card>.im{height:58px}}
+@media (orientation:landscape){.war-bot.bare{margin-right:0}}
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){.war-ord{grid-template-columns:repeat(3,94px)}.war-ord button{font-size:15.5px;gap:2px}.war-ord .im{width:40px;height:40px}}
+.war-key{display:none;position:absolute;min-width:19px;height:19px;line-height:19px;padding:0 4px;font-weight:900;font-style:normal;font-size:12px;text-align:center}
+@media (any-pointer:fine) and (min-width:900px) and (min-height:600px){.war-key{display:block}.war-ord .war-key,.war-pen .war-key{top:5px;left:5px}.war-card .war-key{left:4px;bottom:3px;min-width:17px}}`;
 
-// репетиция: настоящий бой, прокрученный на несколько секунд, рисуется в невидимый холст, а его кнопки стоят почти прозрачными.
+// репетиция: настоящий бой, прокрученный на несколько секунд, рисуется в невидимый холст, вместе со своей панелью.
 // Видеодрайвер собирает шейдеры, пока игрок читает задание. Звука, записи и событий нет
 export async function rehearse(G, cfg, bg, tick) {
   const a = G.api, R = G.render, v = { ...R.v }, old = R.bg, fxT = G.fx; let f; const back = () => { Object.assign(R.v, v); R.bg = old; };
   try {
     const c = document.createElement('canvas'); c.width = Math.ceil(a.w * a.dpr); c.height = Math.ceil(a.h * a.dpr); const g = c.getContext('2d'); g.scale(a.dpr, a.dpr);
-    R.setBg(bg); f = new Fight(G, cfg, { key: {}, kind: 'camp', noSave: true, title: BATTLES[cfg.i || 0].n, sub: 'Готовься' }); f.el.root.style.opacity = .012; f.el.root.style.pointerEvents = 'none'; for (const b of f.el.root.querySelectorAll('button,.hit')) b.style.pointerEvents = 'none'; a.ui.prepend(f.el.root); f.note('Враг идёт в атаку'); f.nudge(f.el.pop?.parentNode);
+    R.setBg(bg); f = new Fight(G, cfg, { key: {}, kind: 'camp', noSave: true, title: BATTLES[cfg.i || 0].n, sub: 'Готовься' }); f.el.root.style.visibility = 'hidden'; a.ui.prepend(f.el.root); f.note('Враг идёт в атаку'); f.nudge('pop');
     for (let i = 0; i < 900 && !f.s.over && !G.busy && !G.fight; i++) { step(f.s, .05, { cmd: [], hero: { mx: 0, my: 0 } }); f.s.ev.length = 0; if (i % 45 === 44) { back(); await tick(); } } if (G.busy || G.fight) return; R.setBg(bg); f.resize(); const m = f.s.units.find(u => !u.tm && !u.b.fix); if (m) f.cam = R.v.cam = m.x; f.fx.burst(f.cam, R.Y(150, 40), 8, { kind: 'spark', color: '#fff3c0' }); f.fx.burst(f.cam, R.Y(150, 40), 8, { color: '#101426', gravity: 600 }); f.fx.ring(f.cam, R.Y(150), 80, '#ffd84a', .5, 8); f.fx.text(f.cam, R.Y(150, 80), '24', '#fff', 20); const fv = { ...R.v }, fb = R.bg;
     for (let k = 0; k < 4 && !G.fight && !G.busy; k++) { Object.assign(R.v, fv); R.bg = fb; for (const u of f.s.units.slice(0, 6)) u.hitT = R.t; f.draw(g, a.w, a.h, 1 / 60); back(); a.g.save(); a.g.globalAlpha = .01; a.g.drawImage(c, 0, 0, 4, 4); a.g.restore(); await tick(); }
-  } catch (e) { console.debug('репетиция', e.message); } finally { back(); if (!G.fight) { R.corpses.length = 0; fxT.clear(); } f?.ro?.disconnect(); const r = f?.el?.root; if (r) setTimeout(() => r.remove(), G.fight ? 0 : 700); }
+  } catch (e) { console.debug('репетиция', e.message); } finally { back(); if (!G.fight) { R.corpses.length = 0; fxT.clear(); } f?.hud?.destroy(); f?.el?.root.remove(); }
 }
 export class Fight {
   constructor(G, cfg, o = {}) {
     this.G = G; this.api = G.api; this.R = G.render; this.S = G.S; this.cfg = cfg; this.o = o; this.fx = G.fx; this.fx.clear();
     this.s = o.saved ? restore(cfg, o.saved) : create(cfg); this.R.begin(this.s); if (this.s.st1 && !['hold', 'night', 'endless'].includes(cfg.type)) this.s.T[0].base = 1; this.inp = { cmd: [], hero: { mx: 0, my: 0 } }; this.cmd = []; this.keys = new Set(); this.ptr = new Map(); this.joy = null; this.aim = null; this.pen = null; this.focus = 5; this.auto = true; this.shown = {}; this.endT = 0; this.hudT = 0; this.saveT = 8; this.camV = 0; this.tipQ = []; this.pop = 0; this.combo = 0; this.bot = null; this.kills = 0; this.mode = o.mode || null; this.big = [];
-    const s = this.s; this.cam = s.hero ? s.by.get(s.hero)?.x ?? 300 : cfg.type === 'puzzle' ? s.L / 2 : 330; this.build(); this.resize(); this.R.v.cam = this.clampCam(this.cam); this.cam = this.R.v.cam; if (this.mode) this.mode.start?.(this);
+    const s = this.s; this.cam = s.hero ? s.by.get(s.hero)?.x ?? 300 : cfg.type === 'puzzle' ? s.L / 2 : 330; this.hud = new Hud(this); this.build(); this.resize(); this.R.v.cam = this.clampCam(this.cam); this.cam = this.R.v.cam; if (this.mode) this.mode.start?.(this);
     if (cfg.type === 'boss') this.say(BOSSES[cfg.boss].n, 'Скоро проснётся'); else if (o.title) this.say(o.title, o.sub);
   }
   get hero() { return this.s.by.get(this.s.hero); }
-  icon(n) { return this.G.art.icons.url('i_' + n); }
 
   /* ---------- HUD ---------- */
+  // на странице только прозрачные кнопки и места под их содержимое, весь вид на холсте
   build() {
-    const s = this.s, T = s.T[0], img = n => h('img', { src: this.icon(n), alt: '', draggable: 'false' }); this.el = {}; const E = this.el;
-    E.gold = h('b', '0'); E.pop = h('b', '0'); E.goal = h('div.war-goal', ''); E.top = h('div.war-top', !T.p.noEco && h('div.pill', img('gold'), E.gold), !T.p.noEco && h('div.pill', img('pop'), E.pop), h('button.war-ic', { 'aria-label': 'Пауза', onclick: () => this.pause() }, img('pause')));
-    E.ord = {}; const ord = h('div.war-ord', ORD.map(([o, i, n, q]) => E.ord[o] = h('button', { title: n, onclick: () => this.order(o) }, img(i), h('span', n), key(q)))); E.cards = {}; const un = T.p.noEco ? [] : T.p.units;
-    const cards = h('div.war-cards.scrollx', un.map((k, i) => { const c = { q: h('s', ''), n: h('u', ''), i: h('i') }; c.el = h('button.war-card', { 'aria-label': UNITS[k].n, onclick: () => this.hire(k) }, c.i, img('u_' + k), h('b', Math.round(UNITS[k].cost * (T.p.costK || 1))), c.n, c.q, i < 10 && key((i + 1) % 10)); E.cards[k] = c; return c.el; }));
-    E.penN = h('b', '0'); E.pen = h('button.war-pen', { 'aria-label': 'Перо', onclick: () => this.pen ? this.penOff() : this.penOn() }, img('pen'), E.penN, key('Q')); const hasOrd = !['puzzle', 'duel'].includes(s.cfg.type);
-    E.bot = h('div.war-bot' + (hasOrd || un.length ? '' : '.bare'), this.api.w > this.api.h ? [hasOrd ? ord : h('span'), cards, E.pen] : [h('div', hasOrd && ord, un.length ? cards : null), E.pen]);
-    const act = (cls, ic, name, down, up, q) => { const b = h('div.war-act.hit' + cls, { 'aria-label': name }, h('div.cd'), img(ic), key(q)); b.addEventListener('pointerdown', e => { e.preventDefault(); C.unlockAudio(); try { b.setPointerCapture(e.pointerId); } catch { } b.style.transform = 'scale(.93)'; down(e); }); const u = e => { b.style.transform = ''; up?.(e); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointermove', e => this.aim?.id === 'b' + e.pointerId && this.aimMove(e.clientX, e.clientY)); return b; };
-    E.atk = act('.atk', 'atk', 'Удар', e => { const u = this.hero; if (u?.b.proj) this.aimStart('b' + e.pointerId, e.clientX, e.clientY); else this.atkQ = .16; }, e => this.aim?.id === 'b' + e.pointerId && this.aimEnd(), 'J'); E.spec = act('', 'spec', 'Приём', () => this.specQ = .3, null, 'K'); E.blk = act('', 'block', 'Блок', () => { this.blk = true; this.blkQ = true; }, () => this.blk = false, 'L'); E.exit = h('button.war-ic', { style: { position: 'absolute' }, 'aria-label': 'Отпустить бойца', onclick: () => this.lead(0) }, img('x'), key('F')); E.lead = h('div.war-lead', E.atk, E.spec, E.blk, E.exit); E.lead.style.display = 'none';
-    E.front = h('button.war-ic', { style: { position: 'absolute', display: 'none' }, 'aria-label': 'К фронту', onclick: () => { this.auto = true; } }, img('go'));
-    E.root = h('div.war-hud', h('style', CSS), E.top, E.mid = h('div.war-mid', E.goal), E.bot, E.lead, E.front); if (!this.o.hold) this.api.ui.append(E.root); this.hudNow();
-    // высоту нижней панели сообщает браузер, сам бой размеры страницы не читает
-    this.ro?.disconnect(); this.ro = globalThis.ResizeObserver && new ResizeObserver(l => { this.botH = l[l.length - 1].target.clientHeight; this.R.cut = this.solid && this.G.fight === this ? Math.max(0, this.botH - 17) : 0; }); this.ro?.observe(E.bot);
+    const s = this.s, T = s.T[0]; this.el = {}; const E = this.el; E.pause = h('button.war-ic.war-pause', { 'aria-label': 'Пауза', onclick: () => this.pause() });
+    E.ord = {}; const ord = h('div.war-ord', ORD.map(([o, i, n, q]) => E.ord[o] = h('button', { title: n, 'aria-label': n, 'data-h': 'ord:' + o, onclick: () => this.order(o) }, im(), h('span.tx', n), key(q)))); E.cards = {}; const un = T.p.noEco ? [] : T.p.units;
+    const cards = E.strip = h('div.war-cards.scrollx', un.map((k, i) => { const c = E.cards[k] = { el: h('button.war-card', { 'aria-label': UNITS[k].n, 'data-h': 'card:' + k, onclick: () => this.hire(k) }, im(), i < 10 && key((i + 1) % 10)) }; return c.el; }));
+    E.pen = h('button.war-pen', { 'aria-label': 'Перо', 'data-h': 'pen', onclick: () => this.pen ? this.penOff() : this.penOn() }, im(), h('b.tx', '0'), key('Q')); const hasOrd = !['puzzle', 'duel'].includes(s.cfg.type);
+    E.bot = h('div.war-bot' + (hasOrd || un.length ? '' : '.bare'), this.api.w > this.api.h ? [hasOrd ? ord : h('span'), cards, E.pen] : [h('div', hasOrd && ord, un.length ? cards : null), E.pen]); E.bot.style.pointerEvents = 'none';
+    const act = (k, name, down, up) => { const b = h('div.war-act.hit.' + k, { 'aria-label': name, role: 'button', 'data-h': k }); b.addEventListener('pointerdown', e => { e.preventDefault(); C.unlockAudio(); try { b.setPointerCapture(e.pointerId); } catch { } down(e); }); const u = e => up?.(e); b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointermove', e => this.aim?.id === 'b' + e.pointerId && this.aimMove(e.clientX, e.clientY)); return b; };
+    E.atk = act('atk', 'Удар', e => { const u = this.hero; if (u?.b.proj) this.aimStart('b' + e.pointerId, e.clientX, e.clientY); else this.atkQ = .16; }, e => this.aim?.id === 'b' + e.pointerId && this.aimEnd()); E.spec = act('spec', 'Приём', () => this.specQ = .3); E.blk = act('blk', 'Блок', () => { this.blk = true; this.blkQ = true; }, () => this.blk = false); E.exit = h('button.war-ic', { 'aria-label': 'Отпустить бойца', onclick: () => this.lead(0) }); E.lead = h('div', E.atk, E.spec, E.blk, E.exit); E.lead.style.display = 'none';
+    E.front = h('button.war-ic', { style: { display: 'none' }, 'aria-label': 'К фронту', onclick: () => { this.auto = true; } }); this.hud.set('front', 0);
+    E.root = h('div.war-hud', h('style', CSS), E.pause, E.bot, E.lead, E.front); this.hud.bind(E); if (!this.o.hold) this.api.ui.append(E.root); this.hudNow();
   }
   rebuild() { const v = this.el.root; this.build(); v.remove(); this.leadUi(); this.resize(); }
   resize() {
-    const a = this.api, land = a.w > a.h, was = this.wasLand; this.wasLand = land; if (was !== undefined && was !== land) { this.rebuild(); return; } this.R.layout(a.w, a.h, a.safe, land); const E = this.el, set = (el, x, y, r) => { el.style.right = x + a.safe.right + 'px'; el.style.bottom = y + a.safe.bottom + 'px'; el.style.width = el.style.height = r + 'px'; };
-    if (this.wide()) { const up = a.w < 1720 ? 108 : 0; set(E.atk, 16, 18 + up, 108); set(E.spec, 30, 142 + up, 78); set(E.blk, 122, 118 + up, 78); E.exit.style.cssText += `left:${a.safe.left + 12}px;top:${a.safe.top + 100}px`; } else if (land) { set(E.atk, 118, 14, 92); set(E.spec, 128, 122, 66); set(E.blk, 222, 18, 72); E.exit.style.cssText += `left:${a.safe.left + 12}px;top:${a.safe.top + 100}px`; } else { set(E.atk, 14, 126, 96); set(E.spec, 118, 156, 70); set(E.blk, 104, 72, 70); E.exit.style.cssText += `left:${a.safe.left + 12}px;bottom:${a.safe.bottom + 16}px;top:auto`; }
-    E.front.style.right = a.safe.right + 10 + 'px'; E.front.style.top = this.R.v.gy - 64 + 'px'; this.leadUi();
+    const a = this.api, land = a.w > a.h, was = this.wasLand; this.wasLand = land; if (was !== undefined && was !== land) { this.rebuild(); return; } this.R.layout(a.w, a.h, a.safe, land); const E = this.el, at = (el, x, y, r) => { el._r = { x, y, w: r, h: r }; el.style.cssText += `left:${x}px;top:${y}px;width:${r}px;height:${r}px`; }, set = (el, x, y, r) => at(el, a.w - x - r - a.safe.right, a.h - y - r - a.safe.bottom, r), exit = y => at(E.exit, a.safe.left + 12, y, 46);
+    if (this.wide()) { const up = a.w < 1720 ? 108 : 0; set(E.atk, 16, 18 + up, 108); set(E.spec, 30, 142 + up, 78); set(E.blk, 122, 118 + up, 78); exit(a.safe.top + 100); } else if (land) { set(E.atk, 118, 14, 92); set(E.spec, 128, 122, 66); set(E.blk, 222, 18, 72); exit(a.safe.top + 100); } else { set(E.atk, 14, 126, 96); set(E.spec, 118, 156, 70); set(E.blk, 104, 72, 70); exit(a.h - a.safe.bottom - 62); }
+    at(E.front, a.w - a.safe.right - 56, this.R.v.gy - 64, 46); this.leadUi();
   }
   wide() { const a = this.api; return a.w >= 1000 && a.h >= 600 && a.w > a.h; }                  // места хватает: при ведении приказы и найм остаются
   leadUi() {
-    const on = !!this.hero, E = this.el, a = this.api, land = a.w > a.h; E.lead.style.display = on ? '' : 'none'; if (on) { const u = this.hero; E.atk.querySelector('img').src = this.icon(u.b.proj ? 'arrows' : u.k === 'priest' ? 'heart' : 'atk'); E.exit.style.display = this.s.cfg.type === 'duel' ? 'none' : ''; }
-    for (const c of E.bot.querySelectorAll('.war-ord,.war-cards')) c.style.visibility = on && !this.wide() ? 'hidden' : ''; E.bot.style.background = on && !this.wide() ? 'none' : ''; E.pen._p = null; E.bot.style.pointerEvents = 'none'; this.solid = !land && !on && !E.bot.classList.contains('bare'); this.R.cut = this.solid ? Math.max(0, (this.botH || 0) - 17) : 0; E.pen.style.cssText = on && !land ? 'position:absolute;right:' + (a.safe.right + 14) + 'px;bottom:' + (a.safe.bottom + 14) + 'px;width:78px;height:98px' : '';
+    const on = !!this.hero, E = this.el, a = this.api, land = a.w > a.h, u = this.hero; E.lead.style.display = on ? '' : 'none'; if (on) { this.hud.atkIc = u.b.proj ? 'arrows' : u.k === 'priest' ? 'heart' : 'atk'; E.exit.style.display = this.s.cfg.type === 'duel' ? 'none' : ''; }
+    for (const c of E.bot.querySelectorAll('.war-ord,.war-cards')) c.style.visibility = on && !this.wide() ? 'hidden' : ''; this.solid = !land && !on && !E.bot.classList.contains('bare'); if (!this.solid) this.R.cut = 0; E.pen.style.cssText = on && !land ? 'position:absolute;right:' + (a.safe.right + 14) + 'px;bottom:' + (a.safe.bottom + 14) + 'px;width:78px;height:98px' : ''; this.hud.dirty();
   }
-  hudNow() { this.el.mid.classList.toggle('boss', !!this.s.boss);
-    const s = this.s, T = s.T[0], E = this.el, set = (el, v) => { if (el._v !== v) { el._v = v; el.textContent = v; } }; set(E.gold, fmt(T.gold)); const lim = T.popMax + T.m.popMax; set(E.pop, T.pop + '/' + lim); E.pop.style.color = T.pop >= lim ? '#ff8a7a' : ''; set(E.goal, this.goal()); const I = maxInk(s, T); set(E.penN, String(Math.floor(T.ink))); const pl = Math.round(clamp(T.ink / I) * 50) * 2 + '%'; if (E.pen._p !== pl) { E.pen._p = pl; E.pen.style.setProperty('--ink', pl); } E.pen.classList.toggle('red', s.red.length > 0 && !this.pen);
-    for (const [o, b] of Object.entries(E.ord)) b.classList.toggle('on', T.order === o); const cnt = {}, q = {}; for (const u of s.units) if (!u.tm && !u.life) cnt[u.k] = (cnt[u.k] || 0) + 1; for (const k of T.q) q[k] = (q[k] || 0) + 1;
-    for (const [k, c] of Object.entries(E.cards)) { const no = !canHire(s, T, k); if (c.no !== no) c.el.classList.toggle('no', c.no = no); set(c.n, String(cnt[k] || 0)); if (c._n !== !cnt[k]) c.n.style.display = (c._n = !cnt[k]) ? 'none' : ''; set(c.q, q[k] ? '+' + q[k] : ''); if (c._q !== !q[k]) c.q.style.display = (c._q = !q[k]) ? 'none' : ''; const p = T.q[0] === k ? clamp(T.qt / UNITS[k].tr) : 0; const tf = `scaleY(${p.toFixed(2)})`; if (c._t !== tf) c.i.style.transform = c._t = tf; }
-    const u = this.hero; if (u) { const cd = (el, p) => { const q = Math.round(clamp(p) * 50) * 2 + '%'; if (el._p !== q) el.firstChild.style.setProperty('--p', el._p = q); }; cd(E.spec, u.b.skd ? u.sk / u.b.skd : 0); cd(E.blk, 1 - (u.guard ?? 100) / 100); } const fx = this.front(), off = !this.auto && !this.hero && Math.abs(fx - this.cam) > this.R.v.w / this.R.v.k * .62; if (E.front._v !== off) { E.front._v = off; E.front.style.display = off ? '' : 'none'; } if (off) E.front.firstChild.style.transform = fx < this.cam ? 'scaleX(-1)' : '';
+  cut() { this.R.cut = this.solid && this.G.fight === this ? Math.max(0, (this.botH || 0) - 17) : 0; }   // под сплошной панелью поле не рисуем
+  // десять раз в секунду: числа для панели. Страница при этом не меняется
+  hudNow() {
+    const s = this.s, T = s.T[0], E = this.el, H = this.hud, lim = T.popMax + T.m.popMax, p50 = q => Math.round(clamp(q) * 50) / 50; H.set('gold', fmt(T.gold)); H.set('pop', T.pop + '/' + lim); H.set('full', T.pop >= lim); H.set('goal', this.goal()); H.set('inkN', String(Math.floor(T.ink))); H.set('ink', p50(T.ink / maxInk(s, T))); H.set('red', s.red.length > 0); H.set('ord', T.order);
+    const cnt = {}, q = {}; for (const u of s.units) if (!u.tm && !u.life) cnt[u.k] = (cnt[u.k] || 0) + 1; for (const k of T.q) q[k] = (q[k] || 0) + 1; for (const k in E.cards) H.card(k, { n: cnt[k] || 0, q: q[k] || 0, no: !canHire(s, T, k), p: T.q[0] === k ? Math.round(clamp(T.qt / UNITS[k].tr) * 43) / 43 : 0, c: Math.round(UNITS[k].cost * (T.p.costK || 1)) });
+    const u = this.hero; if (u) { H.set('spec', p50(u.b.skd ? u.sk / u.b.skd : 0)); H.set('blk', p50(1 - (u.guard ?? 100) / 100)); } const fx = this.front(), off = !this.auto && !u && Math.abs(fx - this.cam) > this.R.v.w / this.R.v.k * .62; if (!!H.st.front !== off) E.front.style.display = off ? '' : 'none'; H.set('front', off ? fx < this.cam ? -1 : 1 : 0);
   }
   goal() {
     const s = this.s, c = s.cfg, m = this.mode?.goal?.(this); if (m) return m; const left = Math.max(0, (c.time || 0) - s.t);
     switch (c.type) { case 'hold': case 'night': return 'Продержись ' + mmss(left); case 'gold': return `Золото ${Math.floor(s.T[0].mined)} из ${c.goal}, у врага ${Math.floor(s.T[1].mined)}`; case 'siege': return 'Сломай статую ' + mmss(left); case 'duel': return `Поединок ${Math.max(1, s.obj.round)} из ${c.foes.length}`; case 'ambush': return `Врагов осталось ${s.units.filter(u => u.tm).length}`; case 'caravan': return 'Доведи обоз до края'; case 'raid': return 'Разбей обоз'; case 'boss': return ''; case 'puzzle': return `Врагов ${s.units.filter(u => u.tm).length}`; } return s.t > 400 ? 'Чернила сохнут: держи флажки' : 'Сломай красную статую';
   }
-  say(t, sub) { const m = this.el.mid; m.querySelectorAll('.war-big').forEach(e => e.remove()); const b = h('div.war-big', h('span', t), sub && h('small', sub)); this.el.goal.after(b); m.classList.add('big'); setTimeout(() => { b.remove(); if (!m.querySelector('.war-big')) m.classList.remove('big'); }, 2200); }
-  note(t) {                                                                      // короткое сообщение: одно место, без повторов
-    const n = performance.now(); if (this.noteEl?.isConnected && this.noteEl.textContent === t) { clearTimeout(this.noteEl._t); } else { this.noteEl?.remove(); this.el.mid.append(this.noteEl = h('div.war-note', t)); }
-    const e = this.noteEl; e._t = setTimeout(() => e.remove(), 1900); this.noteAt = n;
-  }
-  tip(id, icon, text, hl, where) {                                              // подсказка; hl — что подсветить
-    if (this.tipId === id) return; this.tipOff(); this.tipId = id; this.tipEl = h('div.war-tip', h('img', { src: this.icon(icon), alt: '' }), h('span', text)); this.el.mid.append(this.tipEl); if (hl) { this.tipHl = hl; hl.classList.add('war-hl'); }
-  }
+  say(t, sub) { this.hud.say(t, sub); }
+  note(t) { this.hud.note(t); this.noteAt = performance.now(); }                 // короткое сообщение: одно место, без повторов
+  tip(id, icon, text, hl) { if (this.tipId === id) return; this.tipId = id; this.hud.tip(icon, text, hl); }   // подсказка; hl — какую кнопку подсветить
   dmg(id, x, y, d, color, size) {
     const M = this.dmgM ||= new Map(), L = this.fx.texts, q = M.get(id); x += ((id * 7) % 5 - 2) * 9; y -= (id % 3) * 13;
     if (q && q.o.t < q.o.life * .75 && L.includes(q.o)) { q.sum += d; Object.assign(q.o, { s: String(Math.max(1, Math.round(q.sum))), x, y, t: Math.min(q.o.t, .13), z: Math.min(30, Math.max(q.o.z, size) + 1.2) }); if (size > 20) q.o.c = color; return; }
     this.fx.text(x, y, Math.max(1, Math.round(d)), color, size); M.set(id, { o: L[L.length - 1], sum: d }); if (M.size > 90) M.clear();
   }
-  tipOff() { this.tipEl?.remove(); this.tipHl?.classList.remove('war-hl'); this.tipEl = this.tipHl = this.tipId = null; }
-  nudge(el) { if (!el) return; el.classList.remove('war-no'); void el.offsetWidth; el.classList.add('war-no'); clearTimeout(el._no); el._no = setTimeout(() => el.classList.remove('war-no'), 420); }
+  tipOff() { this.hud.tipOff(); this.tipId = null; }
+  nudge(...k) { this.hud.nudge(...k); }
   pause() { if (this.pen) this.penOff(); this.save(); this.G.pauseMenu(this); }
 
   /* ---------- приказы ---------- */
@@ -150,10 +115,9 @@ export class Fight {
 
   /* ---------- перо ---------- */
   penOn(p) {
-    const s = this.s; if (this.pen || s.over || !s.T[0].figs.length) return; if (this.focus < .8) { this.note('Перо отдыхает'); return; } this.pen = { t: 0, st: [], cur: null, res: null, at: 0, ghost: null }; this.api.timeScale = .25; this.api.sfx('whoosh', { pitch: 1.5 }); this.api.haptic('light'); this.el.root.classList.add('pen'); this.el.pen.classList.add('on'); this.R.aim = this.aim = null; this.joy = null;
-    const T = s.T[0], v = this.R.v; this.el.figs = h('div.war-figs', T.figs.map(k => h('div', { 'data-k': k }, h('img', { src: this.icon('f_' + k), alt: FIGS[k].n })))); this.el.mid.prepend(this.el.figs); if (p) this.strokeStart(p);
+    const s = this.s; if (this.pen || s.over || !s.T[0].figs.length) return; if (this.focus < .8) { this.note('Перо отдыхает'); return; } this.pen = { t: 0, st: [], cur: null, res: null, at: 0, ghost: null }; this.api.timeScale = .25; this.api.sfx('whoosh', { pitch: 1.5 }); this.api.haptic('light'); this.R.aim = this.aim = null; this.joy = null; if (p) this.strokeStart(p);
   }
-  penOff() { if (!this.pen) return; if (this.pen.pend) this.commit(this.pen.pend); this.pen = null; this.api.timeScale = 1; this.el.root.classList.remove('pen'); this.el.pen.classList.remove('on'); this.el.figs?.remove(); }
+  penOff() { if (!this.pen) return; if (this.pen.pend) this.commit(this.pen.pend); this.pen = null; this.api.timeScale = 1; }
   strokeStart(p) { const q = this.pen; if (q.pend) { q.keep = q.pend; q.pend = null; } q.cur = { id: p.id, pts: [[p.x, p.y]], w: [5], t0: performance.now(), lt: performance.now(), crossed: 0 }; q.res = null; this.api.sfx('tick', { pitch: .7 }); }
   strokeMove(p) {
     const q = this.pen, c = q.cur; if (!c) return; const l = c.pts[c.pts.length - 1], d = dist(l[0], l[1], p.x, p.y); if (d < 3) return; const n = performance.now(), sp = d / Math.max(4, n - c.lt); c.lt = n; c.pts.push([p.x, p.y]); c.w.push(lerp(c.w[c.w.length - 1], clamp(11 - sp * 3.2, 3.6, 10), .35)); if (Math.random() < .35) this.api.sfx('tick', { pitch: 1.5 + Math.random() * .4, gap: 70 });
@@ -212,7 +176,7 @@ export class Fight {
     if (this.pen) { const q = this.pen; q.t += rdt; this.focus -= rdt; if (q.pend && !q.cur && (q.pend.wait -= rdt) <= 0) this.commit(q.pend); if (q.exit !== undefined && !q.cur && (q.exit -= rdt) <= 0 || this.focus <= 0 || s.over) { if (q.cur && this.focus <= 0) this.strokeEnd(); this.penOff(); } } else { this.focus = Math.min(5, this.focus + dt * .8); for (const p of this.ptr.values()) if (p.role === 'pan' && p.moved < 9 && (p.hold -= rdt) <= 0 && p.y > v.gy - 120 && !this.hero && s.T[0].figs.length) { this.ptr.delete(p.id); this.penOn(p); if (this.pen) p.role = 'pen'; } }
     const u = this.hero; if (u) { const tx = this.clampCam(u.x + u.d * 60 + (this.aim ? this.aim.x * .6 : 0)); this.cam = damp(this.cam, tx, 5, rdt); } else if (this.auto && !this.pen) this.cam = damp(this.cam, this.clampCam(this.focusX ?? this.front()), 2.2, rdt); else if (!this.ptr.size && Math.abs(this.camV) > .1) { this.cam = this.clampCam(this.cam + this.camV); this.camV *= Math.exp(-5 * rdt); } if (!this.pen) v.cam = this.cam;
     if ((u?.id || 0) !== this.wasHero) { this.wasHero = u?.id || 0; this.leadUi(); if (u) this.auto = true; } if ((this.hudT -= rdt) <= 0) { this.hudT = .1; this.hudNow(); this.guide(); this.mood(); } this.t0 = (this.t0 || 0) + rdt; if (!s.over && !this.o.noSave && (this.saveT -= dt) <= 0) { this.saveT = 12; this.save(); }
-    if (s.over) { this.endT += rdt; if (this.endT > 2.6 && !this.done) { this.done = true; this.tipOff(); this.G.finish(this); } }
+    if (s.over) { this.endT += rdt; if (this.endT > 2.6 && !this.done) { this.done = this.veil = true; this.tipOff(); this.G.finish(this); } }
   }
   mood() { const s = this.s, near = s.units.filter(u => u.tm && !u.b.fix && Math.abs(u.x - this.cam) < 420).length; this.api.intensity(clamp(.3 + near * .05 + (s.boss ? .2 : 0) + (s.st0 && s.st0.hp < s.st0.mhp * .4 ? .25 : 0))); }
   save() { if (this.s.over || this.o.noSave) return; this.S.run = { c: this.o.key, z: snapshot(this.s), m: this.mode?.save?.() }; this.api.put(); }
@@ -243,7 +207,7 @@ export class Fight {
       case 'arc': fx.bolt(e.x, Y(e.y, 40), e.x2, Y(e.y2, (e.h || 60) * .5), '#8fd0ff', .2, 4); sfx('zap', { pitch: 1.4 }); break;
       case 'wallbreak': case 'wallend': { const d = e.d; if (!on({ x: d.x })) break; for (const q of (d._sp || []).slice(0, 26)) fx.burst(q.x, Y(q.y, 12), 2, { color: d.tm ? RED : INK, speed: 130, gravity: 560, size: 3.6, life: .5 }); if (e.t === 'wallbreak') { sfx('break'); a.shake(4); } break; }
       case 'heal': if (vis) { fx.burst(e.x, Y(e.y, e.h * .6), e.q ? 2 : 5, { color: ['#a8ffb8', '#fff6c0'], kind: 'glow', speed: 40, gravity: -120, life: .6, size: 3 }); if (e.n > 8) fx.text(e.x, Y(e.y, e.h), '+' + Math.round(e.n), '#7dffa0', 15); } break;
-      case 'red': if (s.sta.cross < 2 && !this.S.learned.cross) this.tip('cross', 'f_trap', 'Перечеркни красный рисунок пером', this.el.pen); sfx('warn', { gap: 500 }); break;
+      case 'red': if (s.sta.cross < 2 && !this.S.learned.cross) this.tip('cross', 'f_trap', 'Перечеркни красный рисунок пером', 'pen'); sfx('warn', { gap: 500 }); break;
       case 'crossed': { const r = e.r; for (const [x, y] of r.pts) fx.burst(x, Y(y), 6, { color: ['#ff3048', '#ffb0b8', '#7d0f24'], speed: 220, gravity: 400, size: 4, life: .6 }); const p = r.pts[r.pts.length >> 1]; fx.text(p[0], Y(p[1], 40), 'Перечеркнул', '#ffe45a', 24, { life: 1.1 }); sfx('slash', { pitch: .7 }); sfx('gem'); a.shake(6); a.haptic('success'); this.learn('cross'); if (this.tipId === 'cross') this.tipOff(); break; }
       case 'ink': if (vis) { fx.text(e.x, Y(e.y, 14), '+' + Math.round(e.n), '#8fb4ff', 15); fx.burst(e.x, Y(e.y), 6, { color: '#3f63ff', speed: 110, gravity: -160, life: .5, size: 3.4 }); sfx('pop', { pitch: .8, gap: 120 }); } break;
       case 'shoot': if (vis) sfx(e.k === 'arrow' ? 'arrow' : e.k === 'orb' ? 'magic' : e.k === 'staple' ? 'clang' : 'shoot', { gap: 70, pitch: e.hero ? .8 : 1.1 }); if (e.perfect) { fx.text(e.x, Y(e.y, e.z + 30), 'Точно', '#ffe45a', 19); sfx('power', { pitch: 1.6 }); } break;
@@ -263,7 +227,7 @@ export class Fight {
       case 'flag': { const f = e.f; f._j = s.t; fx.ring(f.x, Y(f.y), 80, e.tm ? '#ff4058' : '#5fa0ff', .5, 9); if (!e.tm) { sfx('build'); fx.text(f.x, Y(f.y, 150), 'Флажок наш', '#9fc4ff', 18, { life: 1.1 }); a.haptic('light'); } else { sfx('hurt', { pitch: .7 }); fx.text(f.x, Y(f.y, 150), 'Флажок у врага', '#ff8a8a', 18, { life: 1.1 }); } break; }
       case 'rout': { this.say(e.tm ? 'Враг дрогнул' : 'Наши бегут', e.tm ? 'Гони их' : 'Держись у статуи'); a.shake(14); a.slow(.4, 600); sfx('power', { pitch: .6 }); sfx('boom'); a.flash(e.tm ? '#ffe6a0' : '#ff8a8a', .3); a.haptic(e.tm ? 'success' : 'warning'); break; }
       case 'hired': sfx('pop', { pitch: 1.2 }); if (on(e)) fx.burst(e.x, Y(e.y, 30), 10, { color: ['#7fb4ff', '#fff'], speed: 170, life: .4, size: 4 }); break;
-      case 'nohire': { const T = s.T[0]; sfx('hurt', { pitch: 1.4 }); const poor = T.gold < UNITS[e.k].cost * (T.p.costK || 1); this.nudge(poor ? this.el.gold?.parentNode : this.el.pop?.parentNode); this.nudge(this.el.cards[e.k]?.el); if (!poor && !(performance.now() - (this.nhT || -1e4) < 3000)) { this.nhT = performance.now(); this.note(heavyFull(s, T, e.k) ? 'Гигантов не больше двух' : T.q.length >= 5 ? 'Очередь полна' : 'Нет мест в войске'); } break; }
+      case 'nohire': { const T = s.T[0]; sfx('hurt', { pitch: 1.4 }); const poor = T.gold < UNITS[e.k].cost * (T.p.costK || 1); this.nudge(poor ? 'gold' : 'pop', this.el.cards[e.k] && 'card:' + e.k); if (!poor && !(performance.now() - (this.nhT || -1e4) < 3000)) { this.nhT = performance.now(); this.note(heavyFull(s, T, e.k) ? 'Гигантов не больше двух' : T.q.length >= 5 ? 'Очередь полна' : 'Нет мест в войске'); } break; }
       case 'order': sfx('power', { pitch: e.o === 'att' ? 1.2 : .8 }); a.haptic('light'); break;
       case 'lead': if (e.u) { const u = this.hero; if (u) { fx.ring(u.x, Y(u.y), 60, '#ffd84a', .4, 8); fx.text(u.x, Y(u.y, u.b.h + 26), UNITS[u.k].n, '#ffd84a', 20, { life: 1 }); } sfx('level'); a.haptic('medium'); this.learn('lead'); } break;
       case 'herodead': this.say('Боец пал', s.cfg.type === 'duel' ? '' : 'Войско дерётся дальше'); a.slow(.3, 700); a.shake(12); sfx('lose'); this.joy = this.aim = null; break;
@@ -298,29 +262,34 @@ export class Fight {
   /* ---------- обучение делом ---------- */
   guide() {
     const s = this.s, L = this.S.learned, E = this.el, T = s.T[0]; if (this.bot && this.tipId) this.tipOff(); if (s.over || this.bot || this.o.kind === 'erase' || this.t0 < 2.1) return; const mine = s.units.filter(u => !u.tm && !u.b.fix), foeNear = s.units.some(u => u.tm && !u.b.fix && !u.sleep && Math.abs(u.x - this.cam) < 230), i = this.cfg.i;
-    if (!this.tipId && this.el.root.querySelector('.war-big')) return; if (this.tipId === 'cross' && !s.red.length) this.tipOff(); if (this.pen) { if (this.tipId && this.tipId !== 'cross') this.tipOff(); return; }
+    if (!this.tipId && this.hud.titled) return; if (this.tipId === 'cross' && !s.red.length) this.tipOff(); if (this.pen) { if (this.tipId && this.tipId !== 'cross') this.tipOff(); return; }
     if (this.cfg.kind === 'camp' && i === 0) {
-      const n = k => mine.filter(u => u.k === k).length + T.q.filter(q => q === k).length; if (!L.t1) { if (n('miner') >= 3) { L.t1 = 1; this.tipOff(); } else return this.tip('t1', 'u_miner', 'Найми шахтёра', E.cards.miner?.el); } if (!L.t2) { if (n('sword') >= 3) { L.t2 = 1; this.tipOff(); } else return this.tip('t2', 'u_sword', 'Теперь мечника', E.cards.sword?.el); }
+      const n = k => mine.filter(u => u.k === k).length + T.q.filter(q => q === k).length; if (!L.t1) { if (n('miner') >= 3) { L.t1 = 1; this.tipOff(); } else return this.tip('t1', 'u_miner', 'Найми шахтёра', 'card:miner'); } if (!L.t2) { if (n('sword') >= 3) { L.t2 = 1; this.tipOff(); } else return this.tip('t2', 'u_sword', 'Теперь мечника', 'card:sword'); }
       if (!L.lead && s.t > 14) return this.tip('t3', 'tap', 'Тапни мечника и веди сам'); if (this.hero && !L.combo) return this.tip('t4', 'atk', foeNear ? 'Бей снова, когда кольцо сожмётся' : 'Иди к врагу: джойстик слева'); if (this.tipId === 't3' || this.tipId === 't4') this.tipOff();
-      if (!L.f_wall && foeNear && T.ink > 16) return this.tip('t5', 'pen', 'Перо: проведи черту перед врагом', E.pen); if (this.tipId === 't5') this.tipOff(); if (!L.att && L.f_wall && mine.filter(u => u.k !== 'miner').length >= 5) { if (T.order === 'att') { L.att = 1; this.tipOff(); } else return this.tip('t6', 'att', 'Хватит сил: в атаку', E.ord.att); }
+      if (!L.f_wall && foeNear && T.ink > 16) return this.tip('t5', 'pen', 'Перо: проведи черту перед врагом', 'pen'); if (this.tipId === 't5') this.tipOff(); if (!L.att && L.f_wall && mine.filter(u => u.k !== 'miner').length >= 5) { if (T.order === 'att') { L.att = 1; this.tipOff(); } else return this.tip('t6', 'att', 'Хватит сил: в атаку', 'ord:att'); }
       return;
     }
-    const need = T.figs.find(k => !L['f_' + k] && k !== 'wall'); if (need && foeNear && T.ink > 24 && !this.hero && s.t > 6 && !['boss'].includes(s.cfg.type)) return this.tip('f' + need, 'f_' + need, FIGS[need].n + ': ' + FIGS[need].how.toLowerCase(), E.pen); if (this.tipId === 'f' + need) this.tipOff();
-    if (this.hero && !L.parry && foeNear && L.combo && s.sta.lead > 1) return this.tip('pr', 'block', 'Блок в миг удара отражает', E.blk); if (this.tipId === 'pr') this.tipOff();
+    const need = T.figs.find(k => !L['f_' + k] && k !== 'wall'); if (need && foeNear && T.ink > 24 && !this.hero && s.t > 6 && !['boss'].includes(s.cfg.type)) return this.tip('f' + need, 'f_' + need, FIGS[need].n + ': ' + FIGS[need].how.toLowerCase(), 'pen'); if (this.tipId === 'f' + need) this.tipOff();
+    if (this.hero && !L.parry && foeNear && L.combo && s.sta.lead > 1) return this.tip('pr', 'block', 'Блок в миг удара отражает', 'blk'); if (this.tipId === 'pr') this.tipOff();
     if (this.cfg.type === 'boss' && s.boss && s.boss.tt > 0 && s.boss.calm > 0 && !this.shown.bw) return this.tip('bw', 'gold', 'Копи войско, пока спит'); if (this.tipId === 'bw' && !(s.boss?.calm > 0)) { this.shown.bw = 1; this.tipOff(); }
   }
 
   /* ---------- рисование ---------- */
   draw(g, w, hh, dt) {
-    const s = this.s, R = this.R, v = R.v, a = this.api; R.draw(g, s, this.fx, this.api.timeScale < 1 ? dt * .25 : dt); const u = this.hero;
-    if (u && !s.over) this.drawLead(g, u); if (this.pen) this.drawPen(g, dt); this.drawMini(g); if (s.boss && !s.boss.dead && !(s.boss.calm > 0)) this.drawBoss(g);
+    const s = this.s, R = this.R, a = this.api, u = this.hero; this.hud.ready(); R.draw(g, s, this.fx, a.timeScale < 1 ? dt * .25 : dt); if (u && !s.over) this.drawLead(g, u); if (this.pen) this.drawPen(g, dt);
+    // вспышка закрывает поле, но не кнопки; панель от тряски не дрожит
+    if (a.flashA > .01) { this.fl = a.flashA; this.flC = a.flashC; a.flashA = 0; } if (this.fl > .01) { g.globalAlpha = this.fl; g.fillStyle = this.flC; g.fillRect(-30, -30, w + 60, hh + 60); g.globalAlpha = 1; this.fl *= Math.exp(-8 * dt); }
+    g.setTransform(a.dpr, 0, 0, a.dpr, 0, 0); if (u && !s.over) this.drawJoy(g); this.drawMini(g); if (s.boss && !s.boss.dead && !(s.boss.calm > 0)) this.drawBoss(g); this.hud.draw(g, dt); if (this.veil) { this.veilA = Math.min(1, (this.veilA || 0) + (dt || .016) / .16); g.globalAlpha = .42 * this.veilA; g.fillStyle = '#080612'; g.fillRect(0, 0, w, hh); g.globalAlpha = 1; }
   }
   drawLead(g, u) {
     const R = this.R, v = R.v, A = u.act, x = R.sx(u.x), y = R.sy(u.y, u.b.h * .5); if (A?.k === 'atk' && !u.b.proj) { const w = A.t < A.w ? A.t / A.w : 1 - (A.t - A.w) / RHYTHM, ok = A.t >= A.w && A.t <= A.w + RHYTHM, r = 28 + (ok ? 0 : (1 - w) * 44); if (w > 0) { g.globalAlpha = ok ? 1 : .75; C.ringAt(g, x, y, r * v.k, ok ? 6 : 3.5, ok ? '#ffe45a' : '#ffffff'); g.globalAlpha = 1; } this.beat(ok); } else this.beat(false);
-    if (this.joy) { const j = this.joy; g.globalAlpha = .3; g.drawImage(C.disc('#1d1016'), j.x - 55.7, j.y - 55.7, 111.4, 111.4); g.globalAlpha = .9; g.drawImage(C.disc('#ffc83d'), j.x + j.dx * 40 - 23.7, j.y + j.dy * 40 - 23.7, 47.4, 47.4); g.globalAlpha = 1; } else if (!v.land || true) { const jx = v.land ? a0(this) : 92, jy = v.land ? v.h - 78 - (this.wide() && v.w < 1720 ? 108 : 0) : v.h - 128 - this.api.safe.bottom; this.G2 = g; this.plate('joy', jx - 50, jy - 50, 100, 100, jx + ',' + jy, g => { g.globalAlpha = .34; g.fillStyle = '#1d1016'; g.beginPath(); g.arc(jx, jy, 48, 0, TAU); g.fill(); g.globalAlpha = .62; g.strokeStyle = '#fff3dc'; g.lineWidth = 4; g.beginPath(); g.arc(jx, jy, 46, 0, TAU); g.stroke(); g.fillStyle = '#fff3dc'; g.beginPath(); g.arc(jx, jy, 20, 0, TAU); g.fill(); }); }
     const m = this.aim; if (m && m.pw > .1 && u.b.proj) { const p = aimShot(this.s, u, m.x || .01, m.y, m.pw), T = p.hit ? p.hit.t : 1.5, per = m.t > .55 && m.t < .85; for (let i = 1; i <= 16; i++) { const t = T * i / 16, z = p.z + p.vz * t - .5 * p.g * t * t; if (z < 0) break; const X = R.sx(p.x + p.vx * t), Yy = R.sy(p.y + p.vy * t, z); const q = 4.6 - i * .15; g.globalAlpha = 1 - i / 26; g.drawImage(C.disc('#1d1016'), X - q - 1, Yy - q - 1, q * 2 + 2, q * 2 + 2); g.drawImage(C.disc(per ? '#ffe45a' : '#ffffff'), X - q, Yy - q, q * 2, q * 2); } g.globalAlpha = 1; if (p.hit) { const e = p.hit.e, X = R.sx(e.x), Yy = R.sy(e.y, p.hit.z); g.strokeStyle = p.hit.head ? '#ffd84a' : '#ff5a6e'; g.lineWidth = 3.5; g.beginPath(); g.arc(X, Yy, 13, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(X - 19, Yy); g.lineTo(X - 8, Yy); g.moveTo(X + 8, Yy); g.lineTo(X + 19, Yy); g.stroke(); } g.strokeStyle = per ? '#ffe45a' : '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 36 * v.k, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(m.t / .55)); g.stroke(); }
   }
-  beat(ok) { if (this._ok !== ok) this.el.atk.classList.toggle('ok', this._ok = ok); }
+  drawJoy(g) {
+    const v = this.R.v;
+    if (this.joy) { const j = this.joy; g.globalAlpha = .3; g.drawImage(C.disc('#1d1016'), j.x - 55.7, j.y - 55.7, 111.4, 111.4); g.globalAlpha = .9; g.drawImage(C.disc('#ffc83d'), j.x + j.dx * 40 - 23.7, j.y + j.dy * 40 - 23.7, 47.4, 47.4); g.globalAlpha = 1; } else { const jx = v.land ? a0(this) : 92, jy = v.land ? v.h - 78 - (this.wide() && v.w < 1720 ? 108 : 0) : v.h - 128 - this.api.safe.bottom; this.G2 = g; this.plate('joy', jx - 50, jy - 50, 100, 100, jx + ',' + jy, g => { g.globalAlpha = .34; g.fillStyle = '#1d1016'; g.beginPath(); g.arc(jx, jy, 48, 0, TAU); g.fill(); g.globalAlpha = .62; g.strokeStyle = '#fff3dc'; g.lineWidth = 4; g.beginPath(); g.arc(jx, jy, 46, 0, TAU); g.stroke(); g.fillStyle = '#fff3dc'; g.beginPath(); g.arc(jx, jy, 20, 0, TAU); g.fill(); }); }
+  }
+  beat(ok) { this.hud.st.ok = ok; }
   // постоянные части HUD на своём холсте: перерисовка, только когда sig меняется
   plate(key, x, y, w, hh, sig, fn, k = 1) {
     const P = this.plates ||= {}, q = this.api.dpr, W = Math.ceil(w * q), H = Math.ceil(hh * q); let p = P[key]; if (!p) { p = P[key] = { c: document.createElement('canvas') }; p.g = p.c.getContext('2d'); }
@@ -334,7 +303,7 @@ export class Fight {
   }
   drawPen(g, dt) {
     const q = this.pen, v = this.R.v, R = this.R, a = Math.min(1, q.t * 7), T = this.s.T[0]; g.globalAlpha = .34 * a; g.fillStyle = '#fff8ea'; g.fillRect(0, 0, v.w, v.h); g.globalAlpha = 1; g.globalAlpha = a; g.fillStyle = '#1d1016'; g.fillRect(0, v.gy + D * v.ky * v.k + 6, v.w, 3); g.globalAlpha = 1; const bw = Math.min(260, v.w * .6), by = v.gy + D * v.ky * v.k + 18; g.fillStyle = 'rgba(29,16,22,.7)'; g.fillRect((v.w - bw) / 2, by, bw, 7); g.fillStyle = '#ffc83d'; g.fillRect((v.w - bw) / 2, by, bw * clamp(this.focus / 5), 7);
-    for (const p of [q.pend, q.keep]) if (p?.pts) this.inkLine(g, p.pts, p.w, '#0c0f22'); const c = q.cur, r = q.res; if (r?.k) this.preview(g, r); if (c) { const dry = r?.k && r.cost > T.ink; this.inkLine(g, c.pts, c.w, dry ? '#8a8494' : '#0c0f22'); const e = c.pts[c.pts.length - 1]; this.G.art.icons.draw(g, 'i_pen', 0, e[0] + 21, e[1] - 25, 1.05); if (this.el.figs) for (const d of this.el.figs.children) { const on = r?.k === d.dataset.k; if (d._on !== on) { d._on = on; d.style.transform = on ? 'scale(1.28)' : ''; d.style.background = on ? '#ffc83d' : ''; } }
+    for (const p of [q.pend, q.keep]) if (p?.pts) this.inkLine(g, p.pts, p.w, '#0c0f22'); const c = q.cur, r = q.res; if (r?.k) this.preview(g, r); if (c) { const dry = r?.k && r.cost > T.ink; this.inkLine(g, c.pts, c.w, dry ? '#8a8494' : '#0c0f22'); const e = c.pts[c.pts.length - 1]; this.G.art.icons.draw(g, 'i_pen', 0, e[0] + 21, e[1] - 25, 1.05);
       if (r?.k) { const lx = clamp(e[0], 90, v.w - 90), ly = Math.max(this.api.safe.top + 60, e[1] - 84), t = dry ? 'Мало чернил' : FIGS[r.k].n, sub = Math.ceil(r.cost) + ' чернил'; const tw = Math.max(t.length * 10.2, 70) + 26; g.fillStyle = dry ? '#5a2430' : '#1d1016'; g.beginPath(); g.roundRect(lx - tw / 2, ly - 22, tw, 42, 12); g.fill(); C.txt(g, t, lx, ly - 8, 17, '#fff', { stroke: null }); C.txt(g, sub, lx, ly + 10, 12, dry ? '#ff9a9a' : '#9fc0ff', { stroke: null, font: 800 }); } }
     else if (!q.pend && !q.keep) { const k = T.figs.find(f => !this.S.learned['f_' + f]) || (this.S.learned.f_wall > 6 ? null : 'wall'); if (k && !this.s.red.length) this.demo(g, k, q.t); }
   }
@@ -354,6 +323,6 @@ export class Fight {
     for (const [st, q] of [[s.st0, x], [s.st1, x + w]]) if (st) { const p = clamp(st.hp / st.mhp); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(q - (st.tm ? 11 : 0), y, 11, hh); g.fillStyle = st.tm ? '#ff4a5e' : '#4f9dff'; g.fillRect(q - (st.tm ? 11 : 0), y + hh * (1 - p), 11, hh * p); } }); g.globalAlpha = 1;
   }
   drawBoss(g) { const s = this.s, v = this.R.v, a = this.api, b = s.units.filter(u => u.boss), hp = b.reduce((q, u) => q + u.hp, 0), mx = this.bossMax = Math.max(this.bossMax || 0, s.boss.mhp), w = Math.min(420, v.w - 60), x = (v.w - w) / 2, y = a.safe.top + (v.land ? 78 : 96); this.bossHp = damp(this.bossHp ?? hp, hp, 5, 1 / 60); const nm = BOSSES[s.cfg.boss || s.boss.boss]?.n || ''; this.G2 = g; this.plate('boss', x - 5, y - 5, w + 10, 24, [Math.round(w * hp / mx), Math.round(w * this.bossHp / mx), x, y].join(), g => { g.fillStyle = 'rgba(29,12,20,.82)'; g.beginPath(); g.roundRect(x - 4, y - 4, w + 8, 22, 9); g.fill(); g.fillStyle = '#ffd9a0'; g.fillRect(x, y, w * clamp(this.bossHp / mx), 14); g.fillStyle = '#ff3f55'; g.fillRect(x, y, w * clamp(hp / mx), 14); g.fillStyle = '#1d0c14'; g.fillRect(x + w * .5 - 1, y, 2, 14); C.txt(g, nm, v.w / 2, y + 7.5, 13, '#fff', { stroke: null }); }); }
-  destroy() { this.ro?.disconnect(); this.R.cut = 0; this.api.timeScale = 1; this.el.root.remove(); this.fx.clear(); }
+  destroy() { this.hud.destroy(); this.R.cut = 0; this.api.timeScale = 1; this.el.root.remove(); this.fx.clear(); }
 }
 const avg = l => l.reduce((a, u) => a + u.x, 0) / l.length, a0 = f => f.api.safe.left + 110;
