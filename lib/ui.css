@@ -66,3 +66,4 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #menu .g .best{margin-left:auto;text-align:right;font-weight:900;font-size:14px;white-space:nowrap}
 @media(min-width:760px){#menu .list{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+#menu .g.soon{filter:saturate(.45) brightness(.62)}#menu .g.soon:active{transform:none}
