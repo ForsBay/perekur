@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #toasts{position:absolute;top:calc(var(--st) + 64px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:9}
 .toast{background:#fff;color:#1b1530;font-weight:900;border-radius:14px;padding:10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:tin .3s cubic-bezier(.2,1.5,.4,1),fade .3s 2.2s reverse forwards;max-width:86%}
 @keyframes tin{from{transform:translateY(-24px) scale(.8);opacity:0}}
-#boot{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;transition:opacity .25s}#boot.off{opacity:0;pointer-events:none}
+#boot{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;transition:opacity .25s}#boot.off{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}#boot.off i{animation:none}
 #boot i{width:54px;height:54px;border-radius:16px;background:linear-gradient(var(--a),var(--a2));animation:spin 1s cubic-bezier(.6,0,.3,1) infinite}@keyframes spin{to{transform:rotate(180deg)}}
 
 /* меню игр */
