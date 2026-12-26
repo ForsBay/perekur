@@ -3,6 +3,7 @@ import { LAYERS, BODY, Q } from './content.js';
 import { rail, onRail, D } from './rope.js';
 import { jerkStart, jerkHunt } from './hunt.js';
 import { rng, clamp, damp, lerp } from '../lib/core.js';
+const hy = (a, b) => Math.sqrt(a * a + b * b);
 export const jerkSpeed = (R, L) => Math.min(27, 11 + .85 * R.s.winchLv + L / 38) * R.s.wv;
 
 // азарт: чем меньше осталось топлива или корпуса в миг рывка, тем дороже груз, до +32%
@@ -48,7 +49,7 @@ export function hits(i, u, t, thr = 0) {
 export function stepJerk(R, dt, inp, api) {
   const J = R.J, r = J.r, s = R.s; J.t += dt;
   if (J.ph === 'tense') { J.pull = clamp(J.t / (J.slow ? .5 : .75)); if (J.t >= (J.slow ? .5 : .75)) { J.ph = 'fly'; J.v = J.slow ? 2 : 5; J.t0 = J.t; R.ev.push({ t: 'jgo', x: R.x, y: R.y }); } return; }
-  let q = onRail(r, J.s, J.u); let jx = inp.x || 0, jy = inp.y || 0; const m = Math.hypot(jx, jy); if (m > 1) { jx /= m; jy /= m; }
+  let q = onRail(r, J.s, J.u); let jx = inp.x || 0, jy = inp.y || 0; const m = hy(jx, jy); if (m > 1) { jx /= m; jy /= m; }
   const thr = J.slow ? 0 : clamp(jx * q.tx + jy * q.ty, -1, 1), lat = J.slow ? 0 : -jx * q.ty + jy * q.tx; J.th = damp(J.th, Math.abs(thr) < .25 ? 0 : thr, 8, dt); if (inp.boost && !J.slow) J.th = Math.max(J.th, .6);
   const vt = (J.nk ? .56 : 1) * J.vt * (J.th > 0 ? 1 + (s.gyro ? .42 : .3) * J.th : 1 + .55 * J.th), ram = J.t - J.t0 < 1.2 ? 1.6 : 2.4; J.v = damp(J.v, vt, ram, dt); J.maxV = Math.max(J.maxV, J.v);
   // бок: можно выйти за край туннеля и срезать стену

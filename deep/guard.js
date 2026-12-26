@@ -1,11 +1,11 @@
 // Стражи границ: восемь боёв. Общие правила: слабое место бурят, миной сбивают, тросом обматывают и дёргают
-import { SH, GUARDS } from './content.js';
+import { SH, GK, GUARDS } from './content.js';
 import { clamp, damp, TAU } from '../lib/core.js';
-const hyp = Math.hypot, lerp = (a, b, t) => a + (b - a) * t;
+const hyp = (a, b) => Math.sqrt(a * a + b * b), lerp = (a, b, t) => a + (b - a) * t;
 const toG = (G, x, y, a, dt, max) => { const dx = x - G.x, dy = y - G.y, l = hyp(dx, dy) || 1; G.vx += dx / l * a * dt; G.vy += dy / l * a * dt; const v = hyp(G.vx, G.vy); if (v > max) { G.vx *= max / v; G.vy *= max / v; } };
 
 export function startGuard(R, st) {
-  const last = st.li === R.P.ty.length - 1, id = last ? 7 : st.ty === 7 ? 2 : st.ty, D = GUARDS[id], y0 = st.i * SH, keep = R.sv.gd[st.li] ?? 1, G = R.G = { id, li: st.li, D, cx: 20, cy: y0 + 6.7, fy: y0 + 11.6, x: 20, y: y0 + 6.7, vx: 0, vy: 0, r: D.r, max: D.hp * (last && R.P.id !== 'home' ? .5 : 1), hp: D.hp * (last && R.P.id !== 'home' ? .5 : 1) * keep, t: 0, st: 'intro', T: 1.9, n: 0, open: false, stun: 0, wrap: 0, wa: null, hit: 0, parts: [], z: [], a: 0, dir: 1, phase: 0, tier: st.tier };
+  const last = st.li === R.P.ty.length - 1, id = last ? 7 : st.ty === 7 ? 2 : st.ty, D = GUARDS[id], y0 = st.i * SH, keep = R.sv.gd[st.li] ?? 1, gk = (last && R.P.id !== 'home' ? .5 : 1) * (st.li <= (R.sv.h0 ?? -1) || R.P.id !== 'home' ? 1 : GK[id]), G = R.G = { id, li: st.li, D, cx: 20, cy: y0 + 6.7, fy: y0 + 11.6, x: 20, y: y0 + 6.7, vx: 0, vy: 0, r: D.r, max: D.hp * gk, hp: D.hp * gk * keep, t: 0, st: 'intro', T: 1.9, n: 0, open: false, stun: 0, wrap: 0, wa: null, hit: 0, parts: [], z: [], a: 0, dir: 1, phase: 0, tier: st.tier };
   const at = R.sv.ga ||= {}; at[st.li] = (at[st.li] || 0) + 1; G.mercy = Math.max(.5, .92 ** (at[st.li] - 1));     // с каждой попыткой страж устаёт
   if (id === 2) for (let i = 0; i < 4; i++) G.parts.push({ a: i / 4 * TAU + .78, d: 4.4, hp: 1.9, max: 1.9, r: .75 }); if (id === 3) for (let i = 0; i < 2; i++) G.parts.push({ x: 20 + (i ? 7 : -7), y: G.cy, vx: 0, vy: 0, ghost: 1 }); if (id === 7) for (let i = 0; i < 4; i++) G.parts.push({ a: i / 4 * TAU + .4, d: 4.1, hp: 4.2, max: 4.2, r: .8 });
   if (id === 2 || id === 4 || id === 6) G.y = G.cy; if (id === 1) G.y = G.fy - 1.2; if (id === 5) G.y = G.fy - 1.5; R.ev.push({ t: 'gstart', id }); for (const e of R.en) e.dead = true; return G;

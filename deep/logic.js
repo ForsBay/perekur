@@ -6,7 +6,7 @@ import { startJerk, stepJerk } from './jerk.js';
 import { startGuard, stepGuard, hitGuard } from './guard.js';
 import { initHunt, stepHunt, bounty, beatHunt, act, small, seen, packHunt, unpackHunt, rare } from './hunt.js';
 import { rng, clamp, damp } from '../lib/core.js';
-const hyp = Math.hypot;
+const hyp = (a, b) => Math.sqrt(a * a + b * b);
 
 // sv: сохранение планеты {world, st станций, pods, gd}; s: числа сборки из meta.stats
 export function startRun(sv, planet, s, o = {}) {
@@ -55,7 +55,7 @@ export function step(R, dt, inp) {
   const { w, s } = R, st = w.at(Math.max(0, R.y)), ty = st.ty; for (const k of ['cdE', 'cdP', 'cdT', 'cdM', 'open', 'ov']) if (R[k] > 0) R[k] -= dt;
   if ((R.nT -= dt) <= 0) collectNear(R, .2);
   let jx = inp.x || 0, jy = inp.y || 0, m = hyp(jx, jy); if (m > 1) { jx /= m; jy /= m; m = 1; } if (m < .12) m = 0; const dx = m ? jx / (m || 1) : 0, dy = m ? jy / (m || 1) : 0, slip = ty === 3 || R.P.slip, cold = ty === 3 || R.P.cold, slowed = (R.cold > 2.5 ? .62 : 1) * (R.stuck > 0 ? .4 : 1); R.stuck = Math.max(0, (R.stuck || 0) - dt);
-  const boost = R.boost = !!inp.boost && m > .3 && R.ov <= 0, hard0 = hardAt(st.tier, st.frac), rad = s.R; let pw = s.pow * (1 + s.hot * clamp(R.heat / 100)) * (R.P.heat ? 1 + clamp(R.heat / 100) : 1);
+  const boost = R.boost = !!inp.boost && m > .3 && R.ov <= 0, hard0 = hardAt(st.tier, st.frac, st.li <= (R.sv.h0 ?? -1)), rad = s.R; let pw = s.pow * (1 + s.hot * clamp(R.heat / 100)) * (R.P.heat ? 1 + clamp(R.heat / 100) : 1);
   // бурение или полёт
   const p = m && dy > -.42 ? w.probe(R.x + dx * .5, R.y + dy * .5, rad * .86) : { f: 0, s: 0, steel: 0, h: 1 }, dig = p.s > p.steel, ratio = pw / (hard0 * p.h); let vt;
   if (dig) { const vD = 2.3 * s.spd * clamp(ratio ** .95, .1, 2.3) * (boost ? s.boost : 1) * (R.ov > 0 ? .4 : 1) * (.74 + .52 * clamp(R.bite)) * (R.grind > 0 ? .6 : 1); vt = vD + (s.fly - vD) * Math.max(0, 1 - p.f * 3.2); }

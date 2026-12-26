@@ -69,7 +69,7 @@ export function hurt(s, v, dmg, type, src, o = {}) {
     const g = v.k === 'shield' ? .12 : .3; v.guard = (v.guard ?? 100) - dmg * (v.k === 'shield' ? .35 : .7) / (v.mhp / 130); dmg *= g; ev(s, 'block', { x: v.x, y: v.y, d: v.d, h: b.h }); if (v.guard <= 0) { v.blk = false; v.stun = .9; v.guard = 40; ev(s, 'guardbreak', { x: v.x, y: v.y, h: b.h }); }
   }
   if (v.k === 'sword' && b.f1 === 1 && !o.dot && type !== 'magic' && (v.rc = (v.rc || 0) + 1) % 4 === 0) { ev(s, 'block', { x: v.x, y: v.y, d: v.d, h: b.h }); if (src && src.id > 0 && !src.b.proj && !src.dead) { v.d = Math.sign(src.x - v.x) || v.d; hurt(s, src, b.dmg, 'slash', v, { ret: 1 }); } return 0; }
-  let k = b.arm[type] ?? 1; if (b.front && front && (type === 'pierce' || v.k === 'sharp' && type !== 'blunt' && type !== 'magic')) { if (o.ap) k *= .8; else { k *= v.brace > 0 ? .1 : b.front; ev(s, 'ting', { x: v.x + v.d * 14, y: v.y, h: b.h * .6 }); } } if (o.ap) k = Math.max(k, .9);
+  let k = b.arm[type] ?? 1; if (b.front && front && (type === 'pierce' || v.k === 'sharp' && type !== 'blunt' && type !== 'magic')) { if (o.ap) k *= .8; else { k *= o.hr ? (v.brace > 0 ? .3 : .6) : v.brace > 0 ? .1 : b.front; ev(s, 'ting', { x: v.x + v.d * 14, y: v.y, h: b.h * .6 }); } } if (o.ap) k = Math.max(k, .9);
   if (v.hard > 0) k *= .08; if (v.brace > 0 && front) k *= .35; if (v.gd > s.t) k *= .72; if (v.cover > s.t && type === 'pierce') k *= .55; if (v.flee > 0) k *= 1.3; if (v.open > 0) k *= 2; if (b.fix && src?.b.build) k *= src.b.build; if (hero) k /= (v.k === 'giant' && s.cfg.type !== 'duel' ? .9 : 1.55) + (T.p.leadLv || 0) * .04; if (v.homeG) k *= .7; if (v.rush) k *= .6; if (v.rage > 0) k *= .85;
   let d = dmg * k; if (v.bless > 0) { const a = Math.min(v.bless, d); v.bless -= a; d -= a; if (a) ev(s, 'bless', { x: v.x, y: v.y, h: b.h }); if (d <= 0) return 0; }
   v.hp -= d; if (A) { A.dmg += Math.min(d, d + v.hp); if (o.fig) A.figDmg += Math.min(d, d + v.hp); } if (v.sleep) wake(s, v);
@@ -184,7 +184,7 @@ function stepProj(s, dt) {
     if (!done && !p.aoe && p.z < 200) { for (const v of s.units) { if (v.tm === p.tm || v.dead || v.hid || v.b.fix && v.k !== 'cart' && v.k !== 'statue' && v.k !== 'gate') continue; const wide = v.k === 'gate' || v.k === 'statue' || v.boss; if (Math.abs(v.x - p.x) > v.b.r + Math.abs(p.vx) * dt + 3 || Math.abs(v.y - p.y) > (v.k === 'gate' ? 999 : wide ? v.b.r + 30 : 17) || p.z > v.b.h * 1.04 + (v.z || 0) || p.z < (v.z || 0) - 6 || p.hitId === v.id) continue;
         if (v.k === 'shield' && (v.b.f1 === 0 && s.R() < .5 || v.brace > 0) && Math.sign(p.x - v.x || -p.vx) === v.d && p.k === 'arrow') { reflect(s, p, v); break; }
         const head = p.hero && p.z - (v.z || 0) > v.b.h * .7 && !v.b.fix && !v.boss, back = { back: 0 }; let m = (head ? (s.cfg.type === 'duel' ? 1.8 : 1.4) : 1) * (v.boss ? Math.max(.5, farK(s, p, v.x, v.tm)) : farK(s, p, v.x, v.tm)); if (p.src.k === 'archer' && p.src.b.f2 === 1 && v.hp >= v.mhp * .98) m *= 2; if (head && p.src.id === s.hero) { s.sta.heads++; ev(s, 'head', { x: v.x, y: v.y, h: v.b.h }); }
-        hurt(s, v, p.dmg * m, p.type, p.src, { x: p.x - Math.sign(p.vx) * 30, ap: p.ap, p: back, crit: head || p.crit, kb: p.hero ? 60 : 0 }); if (back.back) { reflect(s, p, v); break; } if (p.ice && !v.boss) v.stun = Math.max(v.stun, 1.3); if (p.chain) arcs(s, p, v); done = true; break; } }
+        hurt(s, v, p.dmg * m, p.type, p.src, { x: p.x - Math.sign(p.vx) * 30, ap: p.ap, hr: p.hero && s.cfg.type !== 'duel', p: back, crit: head || p.crit, kb: p.hero ? 60 : 0 }); if (back.back) { reflect(s, p, v); break; } if (p.ice && !v.boss) v.stun = Math.max(v.stun, 1.3); if (p.chain) arcs(s, p, v); done = true; break; } }
     if (!done && p.z <= 4) { done = true; if (p.aoe) boom(s, p); else ev(s, 'stick', { x: p.x, y: p.y, k: p.k, vx: p.vx }); } else if (!done && p.aoe && p.k !== 'bomb') { for (const v of s.units) if (v.tm !== p.tm && !v.dead && !v.hid && gap(p.x, p.y, v) < 6 && p.z < v.b.h) { boom(s, p, v); done = true; break; } }
     if (done) { s.proj[i] = s.proj[s.proj.length - 1]; s.proj.pop(); }
   }
@@ -228,7 +228,8 @@ function strike(s, u, mul = 1, o = {}) {
   if (b.proj) { shoot(s, u, t, mul * dmgOf(s, u) / b.dmg, { ice: u.k === 'mage' && b.f1 === 1 && u.n % 3 === 0 }); return; }
   if (u.k === 'pin') { u.jump = { x0: u.x, y0: u.y, x1: t.x - u.d * 16, y1: t.y, t: 0, T: clamp(hyp(t.x - u.x, t.y - u.y) / 420, .22, .5), tg: t.id }; return; }
   if (b.aoe) { const x = u.x + u.d * b.range * .7; blast(s, x, u.y, b.aoe, dmgOf(s, u) * mul, b.type, u, { kb: 120, look: 'stomp', ...o }); return; }
-  if (gap(u.x, u.y, t) > b.range * 1.45 + 8) return; let m = mul, crit = 0; if (u.k === 'sword' && b.f2 === 0 && t.hp < t.mhp * .34) { m *= 2; crit = 1; } hurt(s, t, dmgOf(s, u) * m, b.type, u, { crit, ...o });
+  if (gap(u.x, u.y, t) > b.range * 1.45 + 8) return; let m = mul, crit = 0; if (u.k === 'sword' && b.f2 === 0 && t.hp < t.mhp * .34) { m *= 2; crit = 1; } const f = u.rush?.kb && !t.b.fix && !t.boss && u.rush.hit !== t.id; if (f) u.rush.hit = t.id;   // пятый уровень «Прорыва»: бегущий сбивает с ног
+  hurt(s, t, dmgOf(s, u) * m, b.type, u, { crit, ...(f && { kb: 170, stun: .6 }), ...o });
   if (u.k === 'clip' && !t.b.fix && !t.boss && t.b.pop < 4 && u.sk2 !== t.id) { u.sk2 = t.id; t.root = Math.max(t.root, 1); t.kx = -u.d * 260; ev(s, 'grab', { x: t.x, y: t.y }); }
 }
 function heal(s, u, mul = 1) {
@@ -301,6 +302,9 @@ function scribe(s, u, dt) {
 /* ---------- ведомый боец ---------- */
 // во сколько раз урезан удар ведомого вне дуэли: управлять выгодно (примерно вдвое), но один боец не заменяет армию
 export const LEAD = { sword: .48, shield: .46, berserk: .52, giant: .45, archer: .46, bomber: .5, mage: .47 };
+// сила первого удара серии: простой тычок без ритма должен быть не хуже, чем боец сам по себе. Второй и третий чуть слабее, сумма серии прежняя
+const FIRST = { sword: 1.3, shield: 1.22, berserk: 1.62, giant: 1.05 };
+const comboK = (s, u, n) => { const c = [1, 1.15, 2.1]; if (s.cfg.type === 'duel') return c[n]; const f = FIRST[u.k] || 1.2; return n ? c[n] * (4.25 - f) / 3.25 : f; };
 const leadK = (s, u) => s.cfg.type === 'duel' ? 1 : LEAD[u.k] || .6;
 // выстрел ведомого дальше его дальности слабеет, а обстрелянные издалека бегут на стрелка
 function farK(s, p, x, tm) {
@@ -311,7 +315,7 @@ function farK(s, p, x, tm) {
 export const heroMul = (s, u) => (1.35 + (s.T[u.tm].p.leadLv || 0) * .05) * s.T[u.tm].m.lead;
 function heroHit(s, u, a) {
   const big = u.k === 'giant' && s.cfg.type !== 'duel';                         // ведомый гигант бьёт толпу, поэтому слабее по каждому; в дуэли правило не действует
-  const m = heroMul(s, u) * leadK(s, u) * [1, 1.15, 2.1][a.n] * (u.pw > s.t ? 1.5 : 1), fin = a.n === 2; if (u.k === 'priest') { heal(s, u, m * .8); } else {
+  const m = heroMul(s, u) * leadK(s, u) * comboK(s, u, a.n) * (u.pw > s.t ? 1.5 : 1), fin = a.n === 2; if (u.k === 'priest') { heal(s, u, m * .8); } else {
     const b = u.b; let n = 0; const reach = b.range + (fin ? 22 : 8), R = b.aoe && !b.proj ? b.aoe * 1.05 : 0; for (const v of [...s.units]) if (v.tm !== u.tm && !v.dead && !v.hid) { const g = gap(u.x + u.d * reach * .35, u.y, v), ahead = (v.x - u.x) * u.d > -14; if (ahead && g < reach * .85 + R && (n < (fin || R ? 9 : 2))) { let q = m * (big && n > 1 ? .35 : 1) * (v.boss && s.cfg.type !== 'duel' ? 1.6 : 1); if (u.k === 'sword' && b.f2 === 0 && v.hp < v.mhp * .34) q *= 2; hurt(s, v, dmgOf(s, u) * q, b.type, u, { kb: fin ? 210 : 40, stun: fin ? (big ? .3 : .55) : 0, crit: fin, big: fin }); n++; } }
     if (!n) for (const w of s.dr) if (w.k === 'wall' && w.tm !== u.tm && w.pts.some((p, i) => i && segD(u.x + u.d * 24, u.y, ...w.pts[i - 1], ...p) < 34)) { hitWall(s, w, dmgOf(s, u) * m * 1.5); ev(s, 'thud', { x: u.x + u.d * 24, y: u.y }); n++; break; }
     if (R) ev(s, 'blast', { x: u.x + u.d * b.range * .7, y: u.y, r: R, ty: 'stomp', tm: u.tm }); a.got = n; ev(s, 'swing', { x: u.x, y: u.y, d: u.d, n: a.n, h: b.h, got: n, set: b.set }); }

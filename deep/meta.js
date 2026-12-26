@@ -4,8 +4,8 @@ import { newWorld } from './world.js';
 import { GUNS, TURS, GI, TI, LV_COST, TN_COST, SLOT3, MAXLV } from './arms.js';
 import { rng, clamp } from '../lib/core.js';
 
-export const newPlanet = seed => ({ world: newWorld(seed), coins: 0, up: UP.map(() => 0), st: 0, gd: {}, pods: [], runs: 0, best: 0, drones: 0, dT: 0, inc: 0, asks: [], askN: 0, end: 0, time: 0, run: null, gl: {}, tl: {}, tn: 0 });
-export const newSave = () => ({ v: 1, planet: 0, pl: newPlanet(20251), other: {}, mods: [], eq: [null, null, null], arts: [], notes: [], trust: [0, 0, 0, 0, 0, 0], stars: 0, tree: STARS.map(() => 0), done: [], daily: { d: '', l: [] }, seen: {}, tot: { ore: 0, kill: 0, fly: 0, runs: 0, jerk: 1, depth: 0, coins: 0 }, menuStat: '', endless: 0, choice: '', gun: [], geq: [null, null, null], tur: [], tsel: 'gun', g3: 0, beast: {}, hunt: 0 });
+export const newPlanet = seed => ({ world: newWorld(seed), coins: 0, up: UP.map(() => 0), st: 0, gd: {}, pods: [], runs: 0, best: 0, drones: 0, dT: 0, inc: 0, asks: [], askN: 0, end: 0, time: 0, run: null, gl: {}, tl: {}, tn: 0, h0: -1 });
+export const newSave = () => ({ v: 1, planet: 0, pl: newPlanet(20251), other: {}, mods: [], eq: [null, null, null], arts: [], notes: [], trust: [0, 0, 0, 0, 0, 0], stars: 0, tree: STARS.map(() => 0), done: [], daily: { d: '', l: [] }, seen: {}, tot: { ore: 0, kill: 0, fly: 0, runs: 0, jerk: 1, depth: 0, coins: 0 }, menuStat: '', endless: 0, choice: '', gun: [], geq: [null, null, null], tur: [], tsel: 'gun', g3: 0, beast: {}, hunt: 0, bal: 0 });
 
 export const starLv = (S, id) => S.tree[STARS.findIndex(s => s.id === id)] || 0;
 export const slots = S => 3 + starLv(S, 'slot');
@@ -23,6 +23,7 @@ function hands(S, s) {
 }
 // Клёпка приходит ко второму спуску, Стрелок к третьему; тем, кто играл раньше, сразу по глубине их станции
 export function arm(S) {
+  if (S.bal < 2) { if (S.tot.runs > 0) { S.pl.h0 = Math.max(S.pl.st, S.pl.world.open || 0); for (const k in S.other) S.other[k].h0 = Math.max(S.other[k].st || 0, S.other[k].open || 0); } S.bal = 2; }
   const P = S.pl, lv = clamp(1 + Math.floor(P.st * .7), 1, 5), got = []; if (S.tot.runs >= 1 && !S.gun.length) { S.gun.push('rivet'); S.geq[0] = 'rivet'; P.gl.rivet = lv; got.push(['gun', 'rivet']); } if (S.tot.runs >= 2 && !S.tur.length) { S.tur.push('gun'); S.tsel = 'gun'; P.tl.gun = lv; got.push(['tur', 'gun']); } if (S.tur.length && !P.tn) P.tn = P.st > 3 ? 3 : P.st > 0 ? 2 : 1; return got;
 }
 const round = c => c < 1000 ? Math.round(c / 10) * 10 : +c.toPrecision(3);
