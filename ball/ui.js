@@ -7,7 +7,7 @@ import { SPARKS, TAILS, setSpark, orb } from './looks.js';
 import { HC, LOOKS, spaced } from './glass.js';
 import { daySeed } from './main.js';
 
-const DEALI = { double: 'm_double', night: 'm_moon', half: 'm_half', cold: 'm_cold' }, PRZI = { balls: 'm_ballx', coins: 'coin', light: 'light' }, HELPI = { n: ['m_ballx', '+15 искр'], aim: ['m_sight', 'Дальний прицел'], low: ['m_broom', 'Без нижнего ряда'] };
+const DEALI = { double: 'm_double', night: 'm_moon', half: 'm_half', cold: 'm_cold' }, PRZI = { balls: 'm_ballx', coins: 'coin', light: 'light' }, HELPI = { n: ['m_ballx', '+15 шариков'], aim: ['m_sight', 'Дальний прицел'], low: ['m_broom', 'Без нижнего ряда'] };
 export function screens(G) {
   const { api, at, d } = G, ic = n => at.icons.url(n), root = h('div.gu', { style: 'pointer-events:none' }); api.ui.append(root); let cur = '', hud = null, sh = null, paint = null, sum = 0;
   const im = (n, c = '') => h('img' + c, { src: ic(n), alt: '' }), snd = n => api.sfx(n || 'click'), tap = f => e => { snd(); api.haptic('light'); f(e); };
@@ -71,7 +71,7 @@ export function screens(G) {
     stage(id) {
       const L = G.stages[id - 1], s = d.stars[id] || 0, f = d.sf[id] || 0, w = LOOKS[Math.floor((id - 1) / 15)].n; let help = ''; const sr = (n, t) => h('div.st1' + (s >= n ? '.on' : ''), h('span', Array.from({ length: 3 }, (_, i) => im(i < n ? 'm_star1' : 'm_star0'))), t);
       const hb = f >= 2 && !s ? h('div.col', h('p.inf', 'Возьми помощь, она бесплатная'), h('div.hp', Object.entries(HELPI).filter(([k]) => !(k === 'low' && L.rows.length < 4)).map(([k, [i, t]]) => h('button', { onclick: e => { snd(); help = help === k ? '' : k; for (const b of e.currentTarget.parentNode.children) b.classList.remove('on'); if (help) e.currentTarget.classList.add('on'); } }, im(i), t)))) : null;
-      sheet(`Этап ${id}`, h('div.col', h('div.goal', im(L.boss ? 'm_star1' : L.night ? 'm_moon' : 'm_sight'), h('div', h('b', L.boss ? BOSSES.find(b => b.k === L.boss).n : GOALN[L.t] || GOALN.all), h('small', L.boss ? BOSSES.find(b => b.k === L.boss).d : [L.night ? 'в темноте' : '', L.vol > 1 ? `залпов ${L.vol}` : '', `искр ${L.n}`].filter(Boolean).join(', ')))), h('div.sts', sr(1, 'пройти'), sr(2, spaced(L.stars[1])), sr(3, h('span.tx', spaced(L.stars[2]), L.need ? h('small', NEEDN[L.need]) : null))), hb, go('.go', 'Играть', '', 'play', () => { sh?.kill(); G.stage(id, help); }), f >= 4 && !s ? gl('Дальше с одной звездой', () => { d.stars[id] = 1; d.sf[id] = 0; G.save(); sh?.close(); U.map(); G.map.open(id + 1); }) : null));
+      sheet(`Этап ${id}`, h('div.col', h('div.goal', im(L.boss ? 'm_star1' : L.night ? 'm_moon' : 'm_sight'), h('div', h('b', L.boss ? BOSSES.find(b => b.k === L.boss).n : GOALN[L.t] || GOALN.all), h('small', L.boss ? BOSSES.find(b => b.k === L.boss).d : [L.night ? 'в темноте' : '', L.vol > 1 ? `залпов ${L.vol}` : '', `шариков ${L.n}`].filter(Boolean).join(', ')))), h('div.sts', sr(1, 'пройти'), sr(2, spaced(L.stars[1])), sr(3, h('span.tx', spaced(L.stars[2]), L.need ? h('small', NEEDN[L.need]) : null))), hb, go('.go', 'Играть', '', 'play', () => { sh?.kill(); G.stage(id, help); }), f >= 4 && !s ? gl('Дальше с одной звездой', () => { d.stars[id] = 1; d.sf[id] = 0; G.save(); sh?.close(); U.map(); G.map.open(id + 1); }) : null));
     },
 
     /* ---------- мастерская, облики, награды, вызов дня ---------- */
@@ -91,7 +91,7 @@ export function screens(G) {
     day(lose) { const r = DAYS[daySeed() % DAYS.length], t = d.daily.d === daySeed() && d.daily.n; sheet('Вызов дня', h('div.col.cen', im('day', '.big'), h('b.hd', r.n), h('p.inf', r.d), h('p.inf.sm', 'Поле у всех одно, прокачка не действует. Завтра будет другое'), t ? h('span.chip', im('awards'), fmt(d.daily.s)) : h('div.row', h('span.chip', im('coin'), '+60'), h('span.chip', im('light'), '+2')), go('.go', t ? 'Ещё раз' : 'Играть', '', 'play', lose(() => { sh?.kill(); G.daily(); })))); },
 
     /* ---------- спасение и итог ---------- */
-    last() { sheet('У самой линии', h('div.col.cen', im('light', '.big'), h('p.inf', 'Весь свет ударит разом: три нижних ряда лопнут. Один раз за забег'), go('.hot', 'Спастись', '', '', () => { sh?.kill(); G.save1(); }), gl('Закончить', () => { sh?.kill(); G.result(G.s); })), { stay: 1 }); },
+    last() { sheet('У самой линии', h('div.col.cen', im('light', '.big'), h('p.inf', 'Три нижних ряда взорвутся, и ты играешь дальше. Один раз за забег'), go('.hot', 'Спастись', '', '', () => { sh?.kill(); G.save1(); }), gl('Закончить', () => { sh?.kill(); G.result(G.s); })), { stay: 1 }); },
     over(r) {
       clear('over'); const S = r.S, stg = r.kind === 'stage', nx = stg && r.win && r.o.id < 120, arc = r.kind === 'arcade', n = h('div.sc', '0'), tb = h('div.tb.lg', h('i', { style: { width: '0%' } })), stars = stg && r.win ? h('div.s3', [1, 2, 3].map(i => { const e = im('m_star0'); e.dataset.i = i; return e; })) : null, why = { vase: 'Ваза разбилась', vol: 'Залпы кончились', line: 'Дошло до линии' }[S.why];
       const title = r.win ? 'Этап пройден' : stg ? why || 'Не вышло' : arc ? 'Волна ' + S.wave : 'Ряд ' + S.row, rec = h('div.nr', r.rec ? 'Новый рекорд' : !stg && !arc && d.best.score > S.score ? `Рекорд ${spaced(d.best.score)}` : ''), again = () => { G.view.outA = 0; arc ? G.arc.again() : G.again(); };

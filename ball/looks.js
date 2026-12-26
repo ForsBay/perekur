@@ -2,7 +2,7 @@
 import { glow, TAU } from '../lib/core.js';
 import { HEATS } from './glass.js';
 export const SPARKS = [
-  { id: 'base', n: 'Искра', c: '#ffffff', s: 'dot', gem: 0 }, { id: 'star', n: 'Звёздочка', c: '#ffffff', s: 'star', gem: 12 }, { id: 'drop', n: 'Капля', c: '#8fe9ff', s: 'drop', gem: 18 }, { id: 'heart', n: 'Сердечко', c: '#ff9ad2', s: 'heart', gem: 24 },
+  { id: 'base', n: 'Обычный', c: '#ffffff', s: 'dot', gem: 0 }, { id: 'star', n: 'Звёздочка', c: '#ffffff', s: 'star', gem: 12 }, { id: 'drop', n: 'Капля', c: '#8fe9ff', s: 'drop', gem: 18 }, { id: 'heart', n: 'Сердечко', c: '#ff9ad2', s: 'heart', gem: 24 },
   { id: 'ring', n: 'Колечко', c: '#b9ffe0', s: 'ring', gem: 30 }, { id: 'gem', n: 'Огранка', c: '#c6b2ff', s: 'gem', gem: 40 }, { id: 'snow', n: 'Снежинка', c: '#dff6ff', s: 'snow', gem: 50 }, { id: 'eye', n: 'Комета', c: '#ffe9a8', s: 'comet', gem: 60 }, { id: 'crown', n: 'Корона', c: '#ffe27a', s: 'crown', need: 'stars', gem: 0 },
 ];
 export const TAILS = [
