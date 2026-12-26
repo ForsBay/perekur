@@ -11,6 +11,7 @@ export class StageMap {
     this.H = y + 120; this.y = clamp(this.y, 0, this.max());
   }
   max() { return Math.max(0, this.H - this.h * .55); }
+  enter() { this.G.ui.stage(Math.min(120, this.next())); }
   next() { const s = this.G.d.stars; for (let i = 1; i <= 120; i++) if (!s[i]) return i; return 121; }
   open(id) { if (!this.n.length) this.layout(); this.t = 0; const q = this.n[Math.min(119, (id || Math.min(120, this.next())) - 1)]; this.y = clamp(q.y - this.h * .42, 0, this.max()); this.v = 0; this.sel = 0; this.G.view.setWorld(q.w); }
   sy(y) { return this.h * .86 - (y - this.y); }       // экран: первый этап внизу, дорога уходит вверх

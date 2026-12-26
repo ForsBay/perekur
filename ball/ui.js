@@ -24,9 +24,9 @@ export function screens(G) {
   const go = (c, label, small, icon, on) => h('button.gb' + c, { onclick: tap(on) }, icon ? h('img.pl', { src: ic(icon), alt: '' }) : null, h('span.lab', label, small ? h('small', small) : null)), gl = (label, on, c = '') => h('button.gl' + c, { onclick: tap(on) }, label);
   const canLab = () => Object.keys(LAB).filter(k => (d.perm[k] || 0) < LAB[k].max && LAB[k].c(d.perm[k] || 0) <= d.coins).length, canAw = () => AWARDS.filter(a => a.v[d.ach[a.k] || 0] <= (d.st[a.k] || 0)).length, bd = n => n ? h('span.bdg', n) : null;
   const U = {
-    layout() { if (cur === 'home' && !sh) U.home(); else if (cur === 'map') { } },
+    layout() { root.style.setProperty('--fr', Math.round(G.view.fx0 + G.view.W * G.view.s) + 'px'); if (cur === 'home' && !sh) U.home(); else if (cur === 'map') { } },
     back() { if (sh) { if (sh.stay) return true; sh.close(); return true; } return cur === 'choice'; },
-    paint(dt) { paint?.(dt); },
+    paint(dt) { paint?.(dt); }, busy: () => !!sh, start() { root.querySelector('.gx .gb.go')?.click(); },
 
     /* ---------- главный ---------- */
     home() {
