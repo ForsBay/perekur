@@ -1,6 +1,7 @@
 // Обратный рывок: полёт по рельсе собственного туннеля. Предметы заданы длиной s и смещением u
 import { LAYERS, BODY, Q } from './content.js';
 import { rail, onRail, D } from './rope.js';
+import { jerkStart, jerkHunt } from './hunt.js';
 import { rng, clamp, damp, lerp } from '../lib/core.js';
 export const jerkSpeed = (R, L) => Math.min(27, 11 + .85 * R.s.winchLv + L / 38) * R.s.wv;
 
@@ -9,7 +10,7 @@ export const nerve = R => { const f = Math.min(R.clock ? R.clock / 120 : R.fuel 
 export function startJerk(R, slow = false, loss = 0) {
   const r = rail(R.rope, R.w), v = slow ? 9 + r.L / 60 : jerkSpeed(R, r.L), pods = Math.min(6, Math.ceil(R.load / R.s.cap * 6));
   const J = R.J = { r, L: r.L, s: 0, u: 0, du: 0, v: 0, vt: v, slow, loss, t: 0, ph: 'tense', nerve: slow ? 0 : nerve(R), k: 1 + (slow ? 0 : Math.min(.3, R.s.mult0 + R.nest * .03)), str: 0, st: 0, best: 0, pods, pods0: pods, items: [], i0: 0, fl: 0, fa: 0, hits: 0, th: 0, maxV: 0, q: clamp(r.L / 210, .4, 1), side: 0 };
-  R.mode = 'jerk'; if (!slow) makeItems(R, J); R.ev.push({ t: 'jstart', slow, L: r.L }); return J;
+  R.mode = 'jerk'; if (!slow) makeItems(R, J); jerkStart(R, J); R.ev.push({ t: 'jstart', slow, L: r.L }); return J;
 }
 function makeItems(R, J) {
   const g = rng(R.seed * 13 + R.runN * 101 + 7), r = J.r, it = J.items, at = s => onRail(r, s), vr = J.vt; let s = Math.max(5, vr * .55), side = 1, n = 0;
@@ -49,15 +50,15 @@ export function stepJerk(R, dt, inp, api) {
   if (J.ph === 'tense') { J.pull = clamp(J.t / (J.slow ? .5 : .75)); if (J.t >= (J.slow ? .5 : .75)) { J.ph = 'fly'; J.v = J.slow ? 2 : 5; J.t0 = J.t; R.ev.push({ t: 'jgo', x: R.x, y: R.y }); } return; }
   let q = onRail(r, J.s, J.u); let jx = inp.x || 0, jy = inp.y || 0; const m = Math.hypot(jx, jy); if (m > 1) { jx /= m; jy /= m; }
   const thr = J.slow ? 0 : clamp(jx * q.tx + jy * q.ty, -1, 1), lat = J.slow ? 0 : -jx * q.ty + jy * q.tx; J.th = damp(J.th, Math.abs(thr) < .25 ? 0 : thr, 8, dt); if (inp.boost && !J.slow) J.th = Math.max(J.th, .6);
-  const vt = J.vt * (J.th > 0 ? 1 + (s.gyro ? .42 : .3) * J.th : 1 + .55 * J.th), ram = J.t - J.t0 < 1.2 ? 1.6 : 2.4; J.v = damp(J.v, vt, ram, dt); J.maxV = Math.max(J.maxV, J.v);
+  const vt = (J.nk ? .56 : 1) * J.vt * (J.th > 0 ? 1 + (s.gyro ? .42 : .3) * J.th : 1 + .55 * J.th), ram = J.t - J.t0 < 1.2 ? 1.6 : 2.4; J.v = damp(J.v, vt, ram, dt); J.maxV = Math.max(J.maxV, J.v);
   // бок: можно выйти за край туннеля и срезать стену
   const fl = Math.max(.05, q.wl - BODY - .02), fr = Math.max(.05, q.wr - BODY - .02), ut = clamp(lat * 1.45, -Math.min(1.7, fl + .55), Math.min(1.7, fr + .55)), ou = J.u; J.u = damp(J.u, ut, 9.5, dt); J.du = (J.u - ou) / dt;
   const s0 = J.s; J.s += J.v * dt; q = onRail(r, J.s, J.u); R.vx = (q.x - R.x) / dt; R.vy = (q.y - R.y) / dt; R.x = q.x; R.y = q.y; R.ang = Math.atan2(-q.ty, -q.tx);
   // срез стен
   const over = J.u < 0 ? -J.u - fl : J.u - fr; if (over > .04 || R.w.solidAt(R.x, R.y)) { const n = R.w.carve(R.x, R.y, .72); if (n) { R.stat.shave += n; if (!s.shave) J.v *= 1 - Math.min(.5, 1.5 * dt * n); if ((J.shT = (J.shT || 0) - dt) <= 0) { J.shT = .06; R.ev.push({ t: 'shave', x: R.x - q.ty * Math.sign(J.u) * .5, y: R.y + q.tx * Math.sign(J.u) * .5 }); } } }
-  api.jerkOre(R, over > .04 ? 1.15 : .9);
+  api.jerkOre(R, over > .04 ? 1.15 : .9); jerkHunt(R, dt);
   // груз на поворотах
-  if (!J.slow && J.pods > 0) { const a = J.v * J.v * Math.abs(q.k) / s.grip; J.load = a; J.str = Math.max(0, J.str + (a > 1 ? Math.min(3.2, (a - 1) * 3.4) : -1.1) * dt); if (J.str > .42) { J.str = 0; api.tear(R); } } else J.load = 0;
+  if (!J.slow && J.pods > 0) { const a = J.v * J.v * Math.abs(q.k) / s.grip * (1 + R.tow.length * .07); J.load = a; J.str = Math.max(0, J.str + (a > 1 ? Math.min(3.2, (a - 1) * 3.4) : -1.1) * dt); if (J.str > .42) { J.str = 0; api.tear(R); } } else J.load = 0;
   // предметы
   const it = J.items; while (J.i0 < it.length && it[J.i0].s < J.s - 6) J.i0++;
   for (let n = J.i0; n < it.length; n++) {

@@ -6,10 +6,11 @@ import { onRail } from './rope.js';
 import { itemU, isOn } from './jerk.js';
 import { px, py } from './guard.js';
 import { Rock, CH } from './rock.js';
+import { drawHunt, brightHunt, lightHunt, gunsOn, ghost } from './huntview.js';
 export const U = 48; const hyp = Math.hypot;
 const BACK = [['cool', 6], ['hold', 2], ['tank', 1], ['winch', 3], ['engine', 4], ['echo', 8]], FRONT = [['hull', 5], ['lamp', 7]];
-const SIGNH = { museum: 2.1, workshop: 2.2, market: 2.1, hangar: 1.5, rocket: 3.2, board: 1.7 };
-export const HOUSES = [['museum', 13.55, 'museum'], ['workshop', 16.8, 'shop'], ['market', 23.15, 'market'], ['hangar', 26.2, 'drones'], ['rocket', 29.5, 'planets'], ['board', 10.6, 'tasks']];
+const SIGNH = { armory: 2.35, museum: 2.1, workshop: 2.2, market: 2.1, hangar: 1.5, rocket: 3.2, board: 1.7 };
+export const HOUSES = [['museum', 12.7, 'museum'], ['workshop', 16.2, 'shop'], ['armory', 23.3, 'arms'], ['market', 26.45, 'market'], ['hangar', 29.3, 'drones'], ['rocket', 32.3, 'planets'], ['board', 9.9, 'tasks']];
 
 export class View {
   houses = HOUSES;
@@ -24,7 +25,7 @@ export class View {
   sy(y) { return (y - this.cam.y) * U * this.cam.z + this.h / 2; }
   wx(x) { return (x - this.w / 2) / (U * this.cam.z) + this.cam.x; }
   wy(y) { return (y - this.h / 2) / (U * this.cam.z) + this.cam.y; }
-  hubCam() { const wide = this.w > this.h * 1.1, z = clamp(this.w / (wide ? 25 : 16), 20, 58) / U; return { x: wide ? 20.4 : 19.9, y: wide ? -(this.h * .5 - this.h * .30) / (U * z) + .1 : -(this.h * .5 - this.h * .60) / (U * z) - 1.4, z }; }
+  hubCam() { const wide = this.w > this.h * 1.1, z = clamp(this.w / (wide ? 27 : 17.4), 20, 58) / U; return { x: wide ? 21.2 : 20.1, y: wide ? -(this.h * .5 - this.h * .30) / (U * z) + .1 : -(this.h * .5 - this.h * .60) / (U * z) - 1.4, z }; }
 
   update(dt, R, mode) {
     this.t += dt; const c = this.cam; let tx, ty, tz, k = 5;
@@ -51,11 +52,11 @@ export class View {
     const x0 = c.x - (w / 2 + 12) / z, x1 = c.x + (w / 2 + 12) / z, y0 = c.y - (h / 2 + 12) / z, y1 = c.y + (h / 2 + 12) / z; this.b = [x0, y0, x1, y1];
     if (y0 < 0) this.sky(g, x0, x1, y0); g.save(); g.translate(w / 2 + ox, h / 2 + oy); g.scale(c.z, c.z); g.translate(-c.x * U, -c.y * U);
     if (y1 > 0) this.back(g, x0, y0, x1, y1); if (y1 > 0) this.lavaBody(g, y0, y1, x0, x1); if (y1 > 0) this.rock.draw(g, x0, y0, x1, y1, U); if (y0 < 1.5) this.town(g, R, o);
-    if (R) { this.objects(g, R, x0, y0, x1, y1); if (R.J) this.items(g, R); if (R.G) this.a.boss && this.guard(g, R); this.foes(g, R); }
+    if (R) { this.objects(g, R, x0, y0, x1, y1); if (R.J) this.items(g, R); if (R.G) this.a.boss && this.guard(g, R); this.foes(g, R); drawHunt(this, g, R); if (this.place) ghost(this, g, R, this.place); }
     if (R) this.ropeBase(g, R); if (R && !o.nopod) this.pod(g, R); this.fxA?.draw(g); g.restore();
     // свет
     this.light(R, y0, y1, ox, oy, o); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.drawImage(this.lc, 0, 0, this.lc.width, this.lc.height, 0, 0, this.lc.width * this.lk, this.lc.height * this.lk); g.globalCompositeOperation = 'source-over';
-    g.save(); g.translate(w / 2 + ox, h / 2 + oy); g.scale(c.z, c.z); g.translate(-c.x * U, -c.y * U); if (R) this.bright(g, R); this.fxB?.draw(g); g.restore();
+    g.save(); g.translate(w / 2 + ox, h / 2 + oy); g.scale(c.z, c.z); g.translate(-c.x * U, -c.y * U); if (R) { this.bright(g, R); g.globalCompositeOperation = 'lighter'; brightHunt(this, g, R); g.globalCompositeOperation = 'source-over'; } this.fxB?.draw(g); g.restore();
   }
   sky(g, x0, x1, y0) {
     const { w, h, a: A } = this, gy = this.sy(0), k = Math.max(w / 1280, h * .9 / 800, .62) * (1 + (this.cam.z / this.S - 1) * .15), W2 = 1280 * k, H2 = 800 * k, ox = -(this.cam.x - 20) * U * this.cam.z * .12, y = gy - H2 * .71 + (h * .6 - gy) * .12; g.fillStyle = '#5a3488'; g.fillRect(0, 0, w, Math.max(0, y + 2)); let x = (w - W2) / 2 + ox; g.drawImage(A.sky, x, y, W2, H2); if (x > 0) g.drawImage(A.sky, 0, 0, 2, 800, 0, y, x + 1, H2); if (x + W2 < w) g.drawImage(A.sky, 1278, 0, 2, 800, x + W2 - 1, y, w - x - W2 + 2, H2);
@@ -70,7 +71,7 @@ export class View {
     g.textBaseline = 'alphabetic';
   }
   town(g, R, o) {
-    const T = this.a.town, S = o.S, t = this.t, d = (n, f, x, y = 0, s = 1) => T.draw(g, n, f, x * U, y * U, s, Math.abs(s)); for (const [n, x, y, s] of [['tree', 7.2, 0, 1], ['tree', 15.2, 1, .72], ['tree', 27.95, 2, .85], ['tree', 33.5, 0, 1.15], ['tree', 4, 1, 1.2], ['tree', 36.8, 2, 1]]) d(n, y, x, .1, s);
+    const T = this.a.town, S = o.S, t = this.t, d = (n, f, x, y = 0, s = 1) => T.draw(g, n, f, x * U, y * U, s, Math.abs(s)); for (const [n, x, y, s] of [['tree', 7.2, 0, 1], ['tree', 14.45, 1, .72], ['tree', 24.95, 2, .8], ['tree', 27.95, 0, .72], ['tree', 34.8, 0, 1.15], ['tree', 4, 1, 1.2], ['tree', 37.4, 2, 1]]) d(n, y, x, .1, s);
     for (const [n, x] of HOUSES) { const b = o.bump?.[n] || 0; T.draw(g, n, 0, x * U, 4, 1 + b * .06, 1 - b * .08); } d('lantern', 0, 21.55, .06); d('lantern', 0, 18.45, .06, -1); const wn = R && R.mode === 'jerk' ? t * 26 : R && R.vy > .3 ? t * R.vy * 1.4 : 0; d('winch', wn & 3, 20, .08);
     for (let i = 0; i < 18; i++) { const x = 1.2 + i * 2.25; if (Math.abs(x - 20) < 1.7) continue; d('bush', i % 3, x, .12); } d('bush', 0, 17.75, .14, .6); d('bush', 1, 22.3, .14, .6);
     if (!R) { const a = Math.sin(t * 1.1) * .1, px = 20 + a * 1.9, py = -.78; g.strokeStyle = '#2a1016'; g.lineCap = 'round'; for (const [c, w] of [['#2a1016', 7], ['#ff9a2e', 4.4], ['#fff0b8', 1.7]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(20 * U, -2.55 * U); g.lineTo(px * U - a * 22, (py - .46) * U); g.stroke(); } this.idle ||= { ang: 0, vx: 0, vy: 0, dig: 0, inv: 0, t: 0, cold: 0, mode: 'x' }; const q = this.idle; q.x = px; q.y = py; q.vx = Math.sin(t * .6) * 5; this.tilt = a; this.spin += .004; this.sq *= .9; this.pod(g, q); }
@@ -125,12 +126,13 @@ export class View {
       else if (i.k === 'curtain') { const a = Math.atan2(ny, nx), d = i.d ? 1 : 0; g.save(); g.translate(X, Y); g.rotate(a); M.draw(g, 'curtain', d, 0, 0, (q.wl + q.wr) / 2.5, .75); g.restore(); }
     }
   }
+  FR = FR;
   foes(g, R) {
-    const F = this.a.foes, t = this.t; if (!F) { for (const e of R.en) { g.fillStyle = '#e0487a'; g.beginPath(); g.arc(e.x * U, e.y * U, e.r * U, 0, TAU); g.fill(); } return; } const wh = F.tint('#ffffff', .75);
-    for (const e of R.en) { const X = e.x * U, Y = e.y * U, img = e.hit > 0 ? wh : undefined; let f = t * 8, sx = e.r / FR[e.f][0], rot = 0, dir = (Math.abs(e.vx) > .2 ? Math.sign(e.vx) : e.dir) || 1, sy = sx; const D = FR[e.f];
-      if (D[1] === 'head') { rot = Math.atan2(e.vy, e.vx); dir = 1; if (Math.cos(rot) < 0) sy = -sy; } else if (D[1] === 'spin') rot = e.a; if (e.st === 1) { const p = 1 + Math.sin(t * 30) * .08; sx *= p; sy *= p; } if (e.f === 'urchin') f = e.a > .5 ? 1 : 0; if (e.f === 'snare') f = t * 5; if (e.f === 'puff' || e.f === 'ember') { const p = e.st ? 1.3 : 1 + Math.sin(t * 4 + e.x) * .05; sx *= p; sy *= p; }
-      if (sy < 0 || rot) { g.save(); g.translate(X, Y); g.rotate(rot); g.scale(sx, sy); F.draw(g, e.f, f, 0, 0, 1, 1, 0, 1, img); g.restore(); } else F.draw(g, e.f, f, X, Y, sx * dir, sy, 0, 1, img); if (e.stole) this.a.ui.draw(g, 'c_coin', 0, X, Y - 26, .5); }
-    for (const b of R.sh) { if (b.wait && b.t > 3.95) continue; const X = b.x * U, Y = b.y * U; if (b.k === 'rock') this.a.main.draw(g, 'boul' + this.wd.at(Math.max(0, b.y)).ty, 0, X, Y, .5, undefined, t * 4); }
+    const F = this.a.foes, t = this.t; if (!F) { for (const e of R.en) { g.fillStyle = '#e0487a'; g.beginPath(); g.arc(e.x * U, e.y * U, e.r * U, 0, TAU); g.fill(); } return; } const wh = F.tint('#ffffff', .75), gd = R.en.some(e => e.gold) ? F.tint('#ffc21a', .62) : 0;
+    for (const e of R.en) { const X = e.x * U, Y = e.y * U, img = e.hit > 0 ? wh : e.gold ? gd : undefined, nm = e.f === 'moth' && e.calm !== 0 ? 'mothz' : e.f; let f = t * 8, sx = e.r / FR[e.f][0], rot = 0, dir = (Math.abs(e.vx) > .2 ? Math.sign(e.vx) : e.dir) || 1, sy = sx; const D = FR[e.f];
+      if (D[1] === 'head') { rot = Math.atan2(e.vy, e.vx); dir = 1; if (Math.cos(rot) < 0) sy = -sy; } else if (D[1] === 'spin') rot = e.a; if (e.gn) { rot = Math.sin(t * 22) * .12; dir = e.x < e.q?.[2] ? 1 : -1; if (dir < 0) { rot += Math.PI; sy = -Math.abs(sy); } } if (e.b === 'moth' && e.calm !== 0) dir = 1; if (e.b === 'queen') { f = t * 5; dir = R.x < e.x ? -1 : 1; } if (e.b === 'egg') { const p = 1 + Math.sin(t * (e.hT < 2.5 ? 26 : 4) + e.x) * (e.hT < 2.5 ? .09 : .03); sx *= p; sy /= p; f = e.hT < 2.5 && R.den?.on ? 1 : 0; rot = (e.a || 0) - Math.PI / 2; } if (e.st === 1) { const p = 1 + Math.sin(t * 30) * .08; sx *= p; sy *= p; } if (e.f === 'urchin') f = e.a > .5 ? 1 : 0; if (e.f === 'snare') f = t * 5; if (e.f === 'puff' || e.f === 'ember') { const p = e.st ? 1.3 : 1 + Math.sin(t * 4 + e.x) * .05; sx *= p; sy *= p; }
+      if (sy < 0 || rot) { g.save(); g.translate(X, Y); g.rotate(rot); g.scale(sx, sy); F.draw(g, nm, f, 0, 0, 1, 1, 0, 1, img); g.restore(); } else F.draw(g, nm, f, X, Y, sx * dir, sy, 0, 1, img); if (e.stole) this.a.ui.draw(g, 'c_coin', 0, X, Y - 26, .5); }
+    for (const b of R.sh) { if (b.wait && b.t > 3.95) continue; const X = b.x * U, Y = b.y * U; if (b.k === 'rock') this.a.main.draw(g, 'boul' + this.wd.at(Math.max(0, b.y)).ty, 0, X, Y, .5, undefined, t * 4); else if (b.k === 'goo') this.a.arms?.draw(g, 'goo', 0, X, Y, 1.3 + Math.sin(t * 20) * .1); }
   }
   ropePts(R) { const o = this.rp = this.rp || []; o.length = 0; const J = R.J; if (R.mode === 'done') { const a = R.res?.dock ? R.x : R.ax, b = R.res?.dock ? R.y - 9 : R.ay; o.push(R.x - Math.cos(R.ang) * .44, R.y - Math.sin(R.ang) * .44, a, b); return o; } if (R.mode === 'jerk' && J && J.ph === 'fly') { const r = J.r; o.push(R.x, R.y); for (let s = J.s + 1; s < J.L; s += .9) { const q = onRail(r, s, 0); if (q.y < this.b[1] - 3 && s - J.s > 26) break; o.push(q.x, q.y); } if (R.li === 0 || J.s > J.L - 26) o.push(R.ax, R.ay); } else { const P = R.rope.p; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (!o.length) { const b = R.rope.e; const up = [-Math.cos(R.ang) * .44, -Math.sin(R.ang) * .44], l = hyp(b[0] - p[0], b[1] - p[1]); o.push(R.x + up[0], R.y + up[1]); if (l > 1.2 && this.wav > 0) for (let k = 1; k < 9; k++) { const f = k / 9, w = Math.sin(f * 9 - this.t * 38) * this.wav * .28 * Math.sin(f * Math.PI); o.push(b[0] + (p[0] - b[0]) * f - (p[1] - b[1]) / l * w, b[1] + (p[1] - b[1]) * f + (p[0] - b[0]) / l * w); } } o.push(p[0], p[1]); if (p[1] < this.b[1] - 6) break; } } return o; }
   ropeBase(g, R) { const o = this.ropePts(R); g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(o[0] * U, o[1] * U); for (let i = 2; i < o.length; i += 2) g.lineTo(o[i] * U, o[i + 1] * U); g.strokeStyle = '#2a1016'; g.lineWidth = 7.5; g.stroke(); g.strokeStyle = '#ff9a2e'; g.lineWidth = 4.4; g.stroke(); }
@@ -142,7 +144,7 @@ export class View {
     g.save(); g.translate(X + jx, Y + jy); g.rotate(rot); const s = 1.06, q = this.sq; g.scale(s * (1 + q * .25), s * (1 - q * .25));
     if (this.fire > .05) for (const d of [-1, 1]) M.draw(g, 'flame', t * 22 + d + 1, d * 10.7, 15.5, .9 * Math.min(1, this.fire), this.fire * (.9 + Math.random() * .25));
     M.draw(g, 'bit' + bt, this.spin * 12, 0, 0, 1); const ux = 0, uy = -10.8; g.save(); g.translate(ux, uy); g.rotate(-rot * .8 + this.head * .5); const hurtF = R.inv > .4 && R.t > 1.5 ? 3 : J ? (J.v > 17 ? 4 : 0) : dig && R.boost ? 4 : R.vx < -2.5 ? 1 : R.vx > 2.5 ? 2 : 0; M.draw(g, 'pilot', hurtF, 0, 10.8, 1); g.restore();
-    this.kit(g, BACK, hurt); M.draw(g, 'body' + tier, 0, 0, 0, 1, 1, 0, hurt ? .5 : 1); this.kit(g, FRONT, hurt); g.globalAlpha = .20; g.fillStyle = '#bff4ff'; g.beginPath(); g.arc(0, -8.1, 10.6, 0, TAU); g.fill(); g.globalAlpha = 1; M.draw(g, 'glass', 0, 0, 0, 1); if (R.cold > 2.5) { g.globalAlpha = .5; g.drawImage(glow('#bfeeff', 32), -34, -34, 68, 68); g.globalAlpha = 1; } g.restore();
+    this.kit(g, BACK, hurt); M.draw(g, 'body' + tier, 0, 0, 0, 1, 1, 0, hurt ? .5 : 1); this.kit(g, FRONT, hurt); g.globalAlpha = .20; g.fillStyle = '#bff4ff'; g.beginPath(); g.arc(0, -8.1, 10.6, 0, TAU); g.fill(); g.globalAlpha = 1; M.draw(g, 'glass', 0, 0, 0, 1); if (R.cold > 2.5) { g.globalAlpha = .5; g.drawImage(glow('#bfeeff', 32), -34, -34, 68, 68); g.globalAlpha = 1; } g.restore(); gunsOn(this, g, R, X + jx, Y + jy);
   }
 
   light(R, y0, y1, ox, oy, o) {
@@ -153,7 +155,7 @@ export class View {
     const gl = this.gl || []; for (let i = 0; i < gl.length; i += 5) { const c = gl[i + 2], cc = c < 0 ? LAYERS[-1 - c].glow : ORES[c].c; if (gl[i + 3] || c < 0 || gl[i + 4] > .6) spot(gl[i], gl[i + 1], gl[i + 4] * 2.2, cc, .55); }
     const lv = this.lv || []; for (let i = 0; i < lv.length; i += 6) spot(lv[i], lv[i + 1], 2.1, '#ff6a20', .5); if (R.J) { for (let i = 0; i < this.jl.length; i += 3) spot(this.jl[i], this.jl[i + 1], this.jl[i + 2] === 1 ? 2.4 : 1.7, this.jl[i + 2] === 2 ? '#9fd8ff' : '#ffe27a', .5); for (let i = 1; i < 6; i++) { const q = onRail(R.J.r, Math.min(R.J.L, R.J.s + i * 3.2), 0); spot(q.x, q.y, 3.4, '#ffd9a0', .42); } }
     const rp = this.rp; if (rp) for (let i = 2; i < Math.min(rp.length, 60); i += 2) { const dx = rp[i] - rp[i - 2], dy = rp[i + 1] - rp[i - 1], l = hyp(dx, dy), m = Math.min(8, Math.ceil(l / 1.6)); for (let q = 0; q < m; q++) spot(rp[i - 2] + dx * q / m, rp[i - 1] + dy * q / m, 1.5, '#ffb050', .34); }
-    for (const b of R.sh) spot(b.x, b.y, 1.6, SHC[b.k] || '#ff8a5a', .7); for (const e of R.en) if (e.st === 1 || FR[e.f]?.[2]) spot(e.x, e.y, 1.7, FR[e.f]?.[2] || '#ff5a4a', .5); if (R.G && R.y > R.G.cy - 14) { spot(R.G.cx, R.G.cy, 13, LAYERS[this.wd.at(R.G.cy).ty].glow, .55); if (!R.G.hide) spot(R.G.x, R.G.y, 5, '#ffd0b0', .55); } for (const f of this.fxB?.p || []) if (f.k === 'glow' && f.r > 8) spot(f.x / U, f.y / U, f.r / 11, f.c, .4); g.globalAlpha = 1;
+    for (const b of R.sh) spot(b.x, b.y, 1.6, SHC[b.k] || '#ff8a5a', .7); for (const e of R.en) if (e.st === 1 || FR[e.f]?.[2]) spot(e.x, e.y, 1.7, FR[e.f]?.[2] || '#ff5a4a', .5); if (R.G && R.y > R.G.cy - 14) { spot(R.G.cx, R.G.cy, 13, LAYERS[this.wd.at(R.G.cy).ty].glow, .55); if (!R.G.hide) spot(R.G.x, R.G.y, 5, '#ffd0b0', .55); } let nf = 0; for (const f of this.fxB?.p || []) if (f.k === 'glow' && f.r > 10 && nf++ < 12) spot(f.x / U, f.y / U, f.r / 11, f.c, .4); lightHunt(this, R, spot); g.globalAlpha = 1;
   }
   bright(g, R) {
     const o = this.rp, t = this.t; g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round'; if (o) { g.beginPath(); g.moveTo(o[0] * U, o[1] * U); for (let i = 2; i < o.length; i += 2) g.lineTo(o[i] * U, o[i + 1] * U); const J = R.mode === 'jerk' ? R.J : null, p = J ? 1 : .55 + .2 * Math.sin(t * 3); g.strokeStyle = '#ff8a2a'; g.globalAlpha = .16 * p + .05; g.lineWidth = 17; g.stroke(); g.globalAlpha = .55; g.lineWidth = 4.4; g.stroke(); g.strokeStyle = '#fff0b8'; g.globalAlpha = .75; g.lineWidth = 1.7; g.stroke(); g.globalAlpha = 1; }
@@ -200,5 +202,6 @@ const GS = [1.9, 1.9, 1.35, 1.9, 1.5, 1.6, 1.05, 1.9]; // радиус тела 
 const SKYT = { amber: '#ffd890', polyn: '#9fd0f0', hollow: '#d8b8ff', forge: '#ff9a78', clock: '#a8f0d8', hush: '#6a78b8' }; // небо чужих планет
 const SHC = { prism: '#d88cff', fire: '#ff8a2a', bolt: '#6affe0', lava: '#ff5a14', blood: '#ff3b6a', ice: '#9ff0ff' };
 // твари: радиус на картинке, способ поворота, цвет огонька
-export const FR = { worm: [.55, 'head'], beetle: [.45, 0], bat: [.38, 0], crab: [.6, 0], snare: [.55, 0], puff: [.5, 0, '#c8ff5a'], leech: [.35, 'head'], ray: [.5, 'head', '#9ff0ff'], urchin: [.5, 0], spider: [.55, 0, '#d88cff'], mirror: [.5, 0], newt: [.55, 0, '#ff8a2a'], ember: [.4, 0, '#ff6a1f'], sentry: [.5, 0, '#6affe0'], cog: [.6, 'spin'], phage: [.7, 0], nerve: [.5, 0, '#ff6a9a'] };
+export const FR = { worm: [.55, 'head'], beetle: [.45, 0], bat: [.38, 0], crab: [.6, 0], snare: [.55, 0], puff: [.5, 0, '#c8ff5a'], leech: [.35, 'head'], ray: [.5, 'head', '#9ff0ff'], urchin: [.5, 0], spider: [.55, 0, '#d88cff'], mirror: [.5, 0], newt: [.55, 0, '#ff8a2a'], ember: [.4, 0, '#ff6a1f'], sentry: [.5, 0, '#6affe0'], cog: [.6, 'spin'], phage: [.7, 0], nerve: [.5, 0, '#ff6a9a'],
+  grub: [.38, 'head'], ant: [.30, 0], mite: [.24, 0], midge: [.19, 0], mole: [.47, 'head'], moth: [.30, 0], hard: [.55, 0], weaver: [.42, 0], thief: [.30, 0, '#fff27a'], queen: [.88, 0], egg: [.32, 0] };
 function blob() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#ffd24a'); q.addColorStop(.35, '#ff8a1e'); q.addColorStop(.72, '#e8400c'); q.addColorStop(1, 'rgba(180,20,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return c; }

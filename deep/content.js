@@ -5,14 +5,14 @@ export const BODY = .42;
 
 // Слои: h твёрдость, cave доля пустот, beat секунд между ударами сердца, en существа, cold/hot климат
 export const LAYERS = [
-  { id: 'clay', name: 'Глина', h: 1, cave: .17, beat: 150, en: ['worm', 'beetle'], n: 1.2, c: '#c8703a', glow: '#ffb35c', amb: [.40, .30, .27], hz: ['rock', 'maw'] },
-  { id: 'lime', name: 'Известняк', h: 2.9, cave: .23, beat: 135, en: ['bat', 'crab'], n: 1.7, c: '#d9c08a', glow: '#ffe6a6', amb: [.30, .30, .30], hz: ['rock', 'rock', 'bats'] },
-  { id: 'root', name: 'Корни', h: 4.4, cave: .19, beat: 120, en: ['snare', 'puff', 'leech'], n: 2.5, c: '#5d8a3c', glow: '#a8ff6a', amb: [.22, .31, .22], hz: ['curtain', 'maw', 'rock'] },
-  { id: 'ice', name: 'Ледяная линза', h: 5.8, cave: .21, beat: 108, en: ['ray', 'urchin'], n: 1.9, c: '#7fd0f2', glow: '#9ff0ff', amb: [.26, .35, .48], hz: ['spike', 'rock', 'spike'] },
-  { id: 'crys', name: 'Кристальный зал', h: 7.4, cave: .22, beat: 96, en: ['spider', 'mirror'], n: 2.5, c: '#9a5cf0', glow: '#e08cff', amb: [.28, .20, .42], hz: ['beam', 'spike', 'rock'] },
-  { id: 'magma', name: 'Магма', h: 9.4, cave: .18, beat: 84, en: ['newt', 'ember'], n: 2.2, c: '#a83a22', glow: '#ff7a2a', amb: [.40, .20, .14], hz: ['lava', 'rock', 'lava'] },
-  { id: 'mech', name: 'Древний механизм', h: 12, cave: .17, beat: 72, en: ['sentry', 'cog'], n: 2.1, c: '#b98a3c', glow: '#6affe0', amb: [.24, .28, .28], hz: ['gear', 'gate', 'beam'] },
-  { id: 'heart', name: 'Сердце', h: 15, cave: .20, beat: 50, en: ['phage', 'nerve', 'leech'], n: 2.4, c: '#d8325c', glow: '#ff6a9a', amb: [.42, .17, .24], hz: ['maw', 'clot', 'curtain'] },
+  { id: 'clay', name: 'Глина', h: 1, cave: .17, beat: 150, en: ['worm', 'beetle'], n: 1.2, xe: ['ant', 'mole', 'worm'], xn: 1.3, c: '#c8703a', glow: '#ffb35c', amb: [.40, .30, .27], hz: ['rock', 'maw'] },
+  { id: 'lime', name: 'Известняк', h: 2.9, cave: .23, beat: 135, en: ['bat', 'crab'], n: 1.7, xe: ['moth', 'hard', 'bat'], xn: 1.5, c: '#d9c08a', glow: '#ffe6a6', amb: [.30, .30, .30], hz: ['rock', 'rock', 'bats'] },
+  { id: 'root', name: 'Корни', h: 4.4, cave: .19, beat: 120, en: ['snare', 'puff', 'leech'], n: 2.5, xe: ['weaver', 'midge', 'puff'], xn: 1.7, c: '#5d8a3c', glow: '#a8ff6a', amb: [.22, .31, .22], hz: ['curtain', 'maw', 'rock'] },
+  { id: 'ice', name: 'Ледяная линза', h: 5.8, cave: .21, beat: 108, en: ['ray', 'urchin'], n: 1.9, xe: ['thief', 'moth', 'ray'], xn: 1.7, c: '#7fd0f2', glow: '#9ff0ff', amb: [.26, .35, .48], hz: ['spike', 'rock', 'spike'] },
+  { id: 'crys', name: 'Кристальный зал', h: 7.4, cave: .22, beat: 96, en: ['spider', 'mirror'], n: 2.5, xe: ['hard', 'thief', 'spider'], xn: 1.8, c: '#9a5cf0', glow: '#e08cff', amb: [.28, .20, .42], hz: ['beam', 'spike', 'rock'] },
+  { id: 'magma', name: 'Магма', h: 9.4, cave: .18, beat: 84, en: ['newt', 'ember'], n: 2.2, xe: ['mole', 'ant', 'ember'], xn: 1.9, c: '#a83a22', glow: '#ff7a2a', amb: [.40, .20, .14], hz: ['lava', 'rock', 'lava'] },
+  { id: 'mech', name: 'Древний механизм', h: 12, cave: .17, beat: 72, en: ['sentry', 'cog'], n: 2.1, xe: ['weaver', 'hard', 'sentry'], xn: 1.9, c: '#b98a3c', glow: '#6affe0', amb: [.24, .28, .28], hz: ['gear', 'gate', 'beam'] },
+  { id: 'heart', name: 'Сердце', h: 15, cave: .20, beat: 50, en: ['phage', 'nerve', 'leech'], n: 2.4, xe: ['midge', 'mole', 'phage'], xn: 2, c: '#d8325c', glow: '#ff6a9a', amb: [.42, .17, .24], hz: ['maw', 'clot', 'curtain'] },
 ];
 export const LI = Object.fromEntries(LAYERS.map((l, i) => [l.id, i]));
 const HT = t => t < 8 ? LAYERS[t].h : 15 * 1.3 ** (t - 7);
@@ -64,7 +64,7 @@ export const MODS = [
   { id: 'fuse', name: 'Чуткий запал', t: 'Мины рвутся сразу, руда от взрыва дороже на 60%', f: s => { s.fuse = 1; s.mineV = 1.6; s.mines += 1; } },
   { id: 'pulse', name: 'Реактор импульса', t: 'Импульс вдвое чаще и собирает руду', f: s => { s.pulseCd *= .5; s.pulseOre = 1; } },
   { id: 'ram', name: 'Таран', t: 'Форсаж бьёт тварей втрое сильнее, без вреда себе', f: s => { s.ram = 3; } },
-  { id: 'hunter', name: 'Охотник', t: 'Твари роняют втрое больше', f: s => { s.loot = 3.2; } },
+  { id: 'hunter', name: 'Охотник', t: 'Твари стоят на 70% дороже', f: s => { s.loot = 1.7; } },
   { id: 'whip', name: 'Хлыст', t: 'Встряска троса бьёт втрое сильнее и достаёт дальше', f: s => { s.tugD *= 3; s.tugR += 1.2; } },
   { id: 'volt', name: 'Живой ток', t: 'Трос сам жжёт тварей и корни рядом', f: s => { s.volt = 1; } },
   { id: 'greed', name: 'Жадность', t: 'Чем полнее трюм, тем дороже груз, до +50%. Корпус слабее на 15%', f: s => { s.greed = .5; s.hull *= .85; } },
@@ -80,14 +80,20 @@ export const MI = Object.fromEntries(MODS.map(m => [m.id, m]));
 
 // Существа. b — поведение, hp и dmg в долях от слоя
 export const FOES = {
-  worm: { name: 'Глиняный червь', b: 'burrow', hp: 1, dmg: .9, r: .55, v: 3 }, beetle: { name: 'Жук-карман', b: 'thief', hp: .7, dmg: .4, r: .45, v: 3.4 },
-  bat: { name: 'Нетопырь', b: 'fly', hp: .5, dmg: .6, r: .38, v: 4.6, pack: 3 }, crab: { name: 'Краб-камнеед', b: 'walk', hp: 1.6, dmg: 1.1, r: .6, v: 1.8, armor: 1 },
-  snare: { name: 'Хваталка', b: 'snare', hp: 1.3, dmg: .7, r: .55, v: 0 }, puff: { name: 'Споровик', b: 'bomb', hp: .5, dmg: 1.1, r: .5, v: 1.5 }, leech: { name: 'Пиявка', b: 'leech', hp: .6, dmg: .7, r: .35, v: 2.6 },
-  ray: { name: 'Скользун', b: 'dash', hp: 1, dmg: 1, r: .5, v: 7 }, urchin: { name: 'Ледяной ёж', b: 'spike', hp: 1.3, dmg: .8, r: .5, v: .6 },
-  spider: { name: 'Паук-призма', b: 'shoot', hp: 1.1, dmg: .8, r: .55, v: 1.2, shot: 'prism' }, mirror: { name: 'Зеркальник', b: 'fly', hp: 1.2, dmg: .9, r: .5, v: 3, reflect: 1 },
-  newt: { name: 'Саламандра', b: 'shoot', hp: 1.2, dmg: .9, r: .55, v: 1.8, shot: 'fire' }, ember: { name: 'Уголёк', b: 'bomb', hp: .5, dmg: 1.3, r: .4, v: 3.2 },
-  sentry: { name: 'Дозорный', b: 'shoot', hp: 1.3, dmg: .8, r: .5, v: 2, shot: 'bolt', fly: 1 }, cog: { name: 'Шестерёнка', b: 'roll', hp: 2, dmg: 1.2, r: .6, v: 4 },
-  phage: { name: 'Фагоцит', b: 'chase', hp: 1.6, dmg: .9, r: .7, v: 2.4 }, nerve: { name: 'Нервный узел', b: 'zap', hp: 1.1, dmg: 1, r: .5, v: 0 },
+  worm: { name: 'Глиняный червь', b: 'burrow', p: 1.3, hp: 1, dmg: .9, r: .55, v: 3 }, beetle: { name: 'Жук-карман', b: 'thief', p: 1.1, hp: .7, dmg: .4, r: .45, v: 3.4 },
+  bat: { name: 'Нетопырь', b: 'fly', p: 0.6, hp: .5, dmg: .6, r: .38, v: 4.6, pack: 3 }, crab: { name: 'Краб-камнеед', b: 'walk', p: 2.2, hp: 1.6, dmg: 1.1, r: .6, v: 1.8, armor: 1 },
+  snare: { name: 'Хваталка', b: 'snare', p: 1.5, hp: 1.3, dmg: .7, r: .55, v: 0 }, puff: { name: 'Споровик', b: 'bomb', p: 0.9, hp: .5, dmg: 1.1, r: .5, v: 1.5 }, leech: { name: 'Пиявка', b: 'leech', p: 0.9, hp: .6, dmg: .7, r: .35, v: 2.6 },
+  ray: { name: 'Скользун', b: 'dash', p: 1.5, hp: 1, dmg: 1, r: .5, v: 7 }, urchin: { name: 'Ледяной ёж', b: 'spike', p: 1.7, hp: 1.3, dmg: .8, r: .5, v: .6 },
+  spider: { name: 'Паук-призма', b: 'shoot', p: 1.9, hp: 1.1, dmg: .8, r: .55, v: 1.2, shot: 'prism' }, mirror: { name: 'Зеркальник', b: 'fly', p: 1.7, hp: 1.2, dmg: .9, r: .5, v: 3, reflect: 1 },
+  newt: { name: 'Саламандра', b: 'shoot', p: 1.9, hp: 1.2, dmg: .9, r: .55, v: 1.8, shot: 'fire' }, ember: { name: 'Уголёк', b: 'bomb', p: 0.9, hp: .5, dmg: 1.3, r: .4, v: 3.2 },
+  sentry: { name: 'Дозорный', b: 'shoot', p: 2, hp: 1.3, dmg: .8, r: .5, v: 2, shot: 'bolt', fly: 1 }, cog: { name: 'Шестерёнка', b: 'roll', p: 2.6, hp: 2, dmg: 1.2, r: .6, v: 4 },
+  phage: { name: 'Фагоцит', b: 'chase', p: 2.6, hp: 1.6, dmg: .9, r: .7, v: 2.4 }, nerve: { name: 'Нервный узел', b: 'zap', p: 1.9, hp: 1.1, dmg: 1, r: .5, v: 0 },
+  // «Охота»: new — повадка в hunt.js, cl живёт далеко от бура у троса, st сидит на месте, shell открыт только снизу
+  grub: { name: 'Тросоед', b: 'gnaw', p: 1.1, hp: .6, dmg: .4, r: .42, v: 2.5, new: 1, cl: 1 }, ant: { name: 'Муравей-носильщик', b: 'ant', p: .8, hp: .45, dmg: 0, r: .34, v: 3.2, new: 1, cl: 1 },
+  mite: { name: 'Клещ', b: 'mite', p: .32, hp: .2, dmg: .28, r: .28, v: 3.7, new: 1 }, midge: { name: 'Мошкара', b: 'midge', p: .32, hp: .13, dmg: .22, r: .24, v: 4.6, pack: 6, new: 1 },
+  mole: { name: 'Землеройка', b: 'mole', p: 2.4, hp: 1.4, dmg: .5, r: .52, v: 1.7, new: 1 }, moth: { name: 'Спящий мотыль', b: 'moth', p: .75, hp: .36, dmg: .45, r: .36, v: 4.4, pack: 4, new: 1 },
+  hard: { name: 'Бронежук', b: 'walk', p: 3, hp: 1.3, dmg: 1, r: .6, v: 1.3, shell: 1 }, weaver: { name: 'Ткач', b: 'weave', p: 2, hp: 1, dmg: .6, r: .48, v: 2.6, new: 1 },
+  thief: { name: 'Светляк-вор', b: 'snatch', p: 1.3, hp: .6, dmg: 0, r: .36, v: 2.9, new: 1 }, queen: { name: 'Матка гнезда', b: 'queen', p: 7, hp: 6, dmg: .7, r: .95, v: 0, new: 1, st: 2 }, egg: { name: 'Кладка', b: 'egg', p: .5, hp: .34, dmg: 0, r: .36, v: 0, new: 1, st: 1 },
 };
 // общий fmt для 100–999 тысяч и миллионов теряет нули («1к» вместо «100к»), поэтому крупные числа округляем здесь
 export const fmt = n => { const a = Math.abs(n); for (const [d, s] of [[1e12, ' трлн'], [1e9, ' млрд'], [1e6, ' млн'], [1e3, 'к']]) if (a >= d) { const q = Math.round(a / d); return a / d < 99.95 ? fmt0(n) : q > 999 ? fmt(Math.sign(n) * d * 1000) : (n < 0 ? '-' : '') + q + s; } return fmt0(n); };
@@ -110,7 +116,7 @@ export const PLANETS = [
   { id: 'home', name: 'Матерь', t: 'Восемь слоёв и сердце внизу', ty: [0, 1, 2, 3, 4, 5, 6, 7], tier: [0, 1, 2, 3, 4, 5, 6, 7], hue: 0, c: '#ff8a4a' },
   { id: 'amber', name: 'Янтарка', t: 'Сердце бьётся втрое чаще, раны заживают на глазах. Жилы раскрываются постоянно', ty: [0, 2, 2, 7], tier: [0, 1, 2, 3], beat: .33, heal: 2.2, c: '#ffc23a' },
   { id: 'polyn', name: 'Полынья', t: 'Всё скользит, стоять нельзя: мороз. Трос звенит и бьёт дальше', ty: [3, 1, 3, 4], tier: [0, 1, 2, 3], slip: 1, cold: 1, tug: 2, c: '#7fdcff' },
-  { id: 'hollow', name: 'Пустотел', t: 'Почти одни пещеры. Летай, а не копай. Тварей вдвое больше, и они богаче', ty: [1, 4, 2, 7], tier: [0, 1, 2, 4], cave: .2, foes: 2, loot: 2.2, c: '#c7a6ff' },
+  { id: 'hollow', name: 'Пустотел', t: 'Почти одни пещеры. Летай, а не копай. Тварей вдвое больше, и они богаче', ty: [1, 4, 2, 7], tier: [0, 1, 2, 4], cave: .2, foes: 2, loot: 1.3, c: '#c7a6ff' },
   { id: 'forge', name: 'Горнило', t: 'Жар растёт сам, зато горячий бур режет вдвое быстрее', ty: [5, 0, 5, 6], tier: [0, 1, 3, 5], heat: 1, c: '#ff6a2a' },
   { id: 'clock', name: 'Часовая', t: 'Спуск ровно две минуты, топливо не тратится', ty: [6, 1, 6, 4], tier: [0, 1, 3, 5], clock: 120, c: '#6affe0' },
   { id: 'hush', name: 'Тишина', t: 'Фонарь не горит. Копай на слух: эхо мгновенное и дальнее', ty: [2, 3, 6, 7], tier: [0, 1, 3, 5], dark: 1, c: '#8f9bd8' },

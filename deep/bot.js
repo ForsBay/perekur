@@ -7,6 +7,7 @@ import { px, py } from './guard.js';
 import * as M from './meta.js';
 import { rng, clamp, TAU } from '../lib/core.js';
 import { STEEL } from './world.js';
+import { GUNS, TURS } from './arms.js';
 const hyp = Math.hypot;
 export const SKILL = [
   { risk: .34, boost: .0, see: .55, react: .42, err: .30, fight: .45, dodge: .35, tool: .25, brake: 0, thr: 0 },
@@ -21,8 +22,8 @@ export function detour(R, down = 9) {
 }
 export class Bot {
   constructor(sk = 1, seed = 1, o = {}) { this.k = { ...SKILL[sk], ...o }; this.r = rng(seed * 991 + 7); this.mem = {}; this.reset(); }
-  reset(scout) { this.sc = scout; this.tg = null; this.tT = 0; this.a = Math.PI / 2; this.ri = 0; this.u = 0; this.uT = 0; this.stuckT = 0; this.ly = 0; this.lx = 0; this.orb = 1; this.home = false; this.way = null; this.esc = 0; this.va = null; this.vT = 0; this.vp = 0; this.sn = 0; this.bx = undefined; this.vbad = 0; }
-  act(R, dt) { return R.mode === 'jerk' ? this.jerk(R, dt) : R.G && !R.G.dead ? this.fight(R, dt) : this.dig(R, dt); }
+  reset(scout) { this.sc = scout; this.tg = null; this.tT = 0; this.a = Math.PI / 2; this.ri = 0; this.u = 0; this.uT = 0; this.stuckT = 0; this.ly = 0; this.lx = 0; this.orb = 1; this.home = false; this.way = null; this.esc = 0; this.va = null; this.vT = 0; this.vp = 0; this.sn = 0; this.bx = undefined; this.vbad = 0; this.tuY = 0; }
+  act(R, dt) { if (R.mode === 'jerk') return this.jerk(R, dt); if (R.G && !R.G.dead) return this.fight(R, dt); const o = this.dig(R, dt); if (R.tn > 0 && !o.jerk && R.y - R.start > (this.tuY ||= 14)) { const l = Object.keys(R.turs || {}); if (l.length) R.tk = l[R.tu.length % l.length]; o.turret = true; this.tuY = R.y - R.start + 26; } return o; }
 
   dig(R, dt) {
     const k = this.k, s = R.s, o = { x: 0, y: 1, boost: false }; this.tT -= dt; const frac = R.fuel / s.fuel, deep = R.y - R.start;
@@ -77,6 +78,6 @@ export function playRun(S, bot, o = {}) {
 // что купить: полезность на монету
 const WT = { drill: 1.5, tank: 1.35, hold: 1.25, winch: 1.0, engine: .75, hull: .8, cool: .75, lamp: .6, echo: .55 };
 export function shop(S, note = {}) {
-  let n = 0; for (let g = 0; g < 40; g++) { let bi = -1, bv = 0; for (let i = 0; i < UP.length; i++) { const c = M.upCost(S, i); if (!isFinite(c)) continue; let w = WT[UP[i].id]; if (note.taut && UP[i].id === 'winch') w *= 3; if (note.dead && UP[i].id === 'hull') w *= 2.6; if (note.heat > 1 && UP[i].id === 'cool') w *= 2.4; if (note.full && UP[i].id === 'hold') w *= 1.7; if (note.tear > 1 && UP[i].id === 'winch') w *= 1.4; const v = w / c; if (v > bv) { bv = v; bi = i; } } if (bi < 0 || !M.buyUp(S, bi)) break; n++; }
+  let n = 0; for (let g = 0; g < 40; g++) { let bi = -1, bv = 0; for (let i = 0; i < UP.length; i++) { const c = M.upCost(S, i); if (!isFinite(c)) continue; let w = WT[UP[i].id]; if (note.taut && UP[i].id === 'winch') w *= 3; if (note.dead && UP[i].id === 'hull') w *= 2.6; if (note.heat > 1 && UP[i].id === 'cool') w *= 2.4; if (note.full && UP[i].id === 'hold') w *= 1.7; if (note.tear > 1 && UP[i].id === 'winch') w *= 1.4; const v = w / c; if (v > bv) { bv = v; bi = i; } } const A = S.gun?.length ? [...S.geq.filter(Boolean).map(id => [1.25, M.gunCost(S, id), () => M.buyGun(S, id)]), ...(S.geq.slice(0, M.gunSlots(S)).some(q => !q) ? GUNS.filter(g => !S.gun.includes(g.id) && M.gunOpen(S, g.id)).map(g => [1.5, M.gunCost(S, g.id), () => M.buyGun(S, g.id)]) : []), ...S.tur.map(id => [.8 / Math.sqrt(S.tur.length), M.turCost(S, id), () => M.buyTur(S, id)]), ...(S.tur.length < 3 ? TURS.filter(t => !S.tur.includes(t.id) && M.turOpen(S, t.id)).map(t => [.9, M.turCost(S, t.id), () => M.buyTur(S, t.id)]) : []), ...(S.tur.length ? [[1.1, M.tnCost(S), () => M.buyTn(S)]] : [])] : []; let ab = null, av = bv; for (const a of A) if (isFinite(a[1]) && a[1] > 0 && a[0] * 9 / 9 / a[1] > av) { av = a[0] / a[1]; ab = a; } if (ab) { if (!ab[2]()) break; n++; continue; } if (bi < 0 || !M.buyUp(S, bi)) break; n++; }
   if (S.pl.drones < 10 && M.droneCost(S) < S.pl.coins * .9) M.buyDrone(S, note.now || 0); return n;
 }

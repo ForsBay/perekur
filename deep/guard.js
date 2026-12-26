@@ -15,11 +15,12 @@ const go = (G, st, T) => { G.st = st; G.T = T; G.t0 = G.t; G.n++; };
 
 export function hitGuard(R, by, x, y, r) {
   const G = R.G; if (!G || G.dead) return; if (by === 'yank') { const n = Math.min(2.2, Math.abs(G.wrap) / TAU); hurtG(R, G.max * .065 * n, 'yank'); G.stun = 3; G.wcd = 5; G.wrap = 0; if (!R.clock) R.fuel -= 1.5; for (const p of G.parts) if (p.hp > 0) { p.hp -= 1.1; if (p.hp <= 0) R.ev.push({ t: 'gpart', x: G.x, y: G.y }); } R.ev.push({ t: 'yank', x: G.x, y: G.y, n }); return; }
+  if (by === 'gun') { hurtG(R, r * .4, 'gun'); return; }
   if (by === 'mine') { if (hyp(G.x - x, G.y - y) < G.r + r) { hurtG(R, 1.5, 'mine'); if (G.id === 1 || G.id === 5) G.stun = Math.max(G.stun, 1.8); } for (const p of G.parts) if (p.hp > 0 && hyp(px(G, p) - x, py(G, p) - y) < r + .8) p.hp -= 2; }
   if (by === 'pulse' && hyp(G.x - R.x, G.y - R.y) < G.r + 4) { hurtG(R, .5, 'pulse'); G.z = G.z.filter(z => z.k !== 'lash'); } if (by === 'echo' && G.id === 3) { for (const p of G.parts) if (!p.gone) { p.gone = 9; R.ev.push({ t: 'splash', k: 'ice', x: p.x, y: p.y }); } if (!G.stun) G.stun = 2.2; }
 }
 export const px = (G, p) => p.d !== undefined ? G.x + Math.cos(p.a + G.a) * p.d : p.x, py = (G, p) => p.d !== undefined ? G.y + Math.sin(p.a + G.a) * p.d * (G.id === 2 ? .85 : 1) : p.y;
-function hurtG(R, d, by) { const G = R.G; G.hp -= d; G.hit = .1; G.sum = (G.sum || 0) + d; if (by !== 'drill' || G.sum > .25) { R.ev.push({ t: 'ghit', x: G.x, y: G.y, d: by === 'drill' ? G.sum : d, by }); G.sum = 0; } if (G.hp <= 0 && !G.dead) { G.dead = 2.6; G.hp = 0; R.sh.length = 0; G.z.length = 0; R.sv.gd[G.li] = 0; R.w.S.open = Math.max(R.w.S.open, G.li + 1); R.ev.push({ t: 'gdie', id: G.id, x: G.x, y: G.y }); } }
+function hurtG(R, d, by) { const G = R.G; G.hp -= d; G.hit = .1; G.sum = (G.sum || 0) + d; if (by !== 'drill' && by !== 'gun' || G.sum > .25) { R.ev.push({ t: 'ghit', x: G.x, y: G.y, d: by === 'drill' || by === 'gun' ? G.sum : d, by }); G.sum = 0; } if (G.hp <= 0 && !G.dead) { G.dead = 2.6; G.hp = 0; R.sh.length = 0; G.z.length = 0; R.sv.gd[G.li] = 0; R.w.S.open = Math.max(R.w.S.open, G.li + 1); R.ev.push({ t: 'gdie', id: G.id, x: G.x, y: G.y }); } }
 
 export function stepGuard(R, dt, dx, dy, m, boost, power, api) {
   const G = R.G, w = R.w; G.t += dt; if (G.hit > 0) G.hit -= dt;
