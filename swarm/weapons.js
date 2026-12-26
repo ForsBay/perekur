@@ -22,8 +22,8 @@ const UP = {
     if (w.evo) { w.a += dt * 3.4; w.t -= dt; if (w.t <= 0) { w.t = .075 * S.m.cd; for (let j = 0; j < 3; j++) { const a = w.a + j * TAU / 3; shot(S, { k: 'nail2', x: p.x, y: p.y, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, a, d: s.d * .55, p: 2, life: .75, src: 0, pin: .35 }); } } }
   },
   grinder(S, w, s, dt) {
-    const p = S.p, E = S.E; w.a += dt * 2.7; w.t += dt; let R = 122 * s.a; if (w.evo) { const c = w.t % 3.4; if (c > 1.8) R *= 1 + 1.55 * Math.sin((c - 1.8) / 1.6 * Math.PI); } w.o = w.o || []; w.o.length = s.n; w.R = R;
-    for (let j = 0; j < s.n; j++) { const a = w.a + j / s.n * TAU, x = p.x + Math.cos(a) * R, y = p.y + Math.sin(a) * R; w.o[j] = [x, y]; const c = near(S, x, y, 17 + 3 * s.a, nb); for (let q = 0; q < c; q++) { const e = nb[q]; if (w.ht[e] > S.t || !E.on[e]) continue; w.ht[e] = S.t + s.cd; const dx = E.x[e] - p.x, dy = E.y[e] - p.y, l = hyp(dx, dy) || 1; hurt(S, e, s.d, 1, dx / l * 70, dy / l * 70); if (S.evg < 6) { S.evg++; S.ev.push({ t: 'grind', x: (x + E.x[e]) / 2, y: (y + E.y[e]) / 2, ty: 1 }); } } }
+    const p = S.p, E = S.E; w.a += dt * 3.1; w.t += dt; let R = 122 * s.a; if (w.evo) { const c = w.t % 3.4; if (c > 1.8) R *= 1 + 1.55 * Math.sin((c - 1.8) / 1.6 * Math.PI); } w.o = w.o || []; w.o.length = s.n; w.R = R;
+    for (let j = 0; j < s.n; j++) { const a = w.a + j / s.n * TAU, x = p.x + Math.cos(a) * R, y = p.y + Math.sin(a) * R; w.o[j] = [x, y]; const c = near(S, x, y, 24 + 4 * s.a, nb); for (let q = 0; q < c; q++) { const e = nb[q]; if (w.ht[e] > S.t || !E.on[e]) continue; w.ht[e] = S.t + s.cd; const dx = E.x[e] - p.x, dy = E.y[e] - p.y, l = hyp(dx, dy) || 1; hurt(S, e, s.d, 1, dx / l * 70, dy / l * 70); if (S.evg < 6) { S.evg++; S.ev.push({ t: 'grind', x: (x + E.x[e]) / 2, y: (y + E.y[e]) / 2, ty: 1 }); } } }
   },
   weld(S, w, s, dt) {
     const p = S.p, E = S.E, R = 235 * s.a; w.pts = w.pts || []; w.cd -= dt; w.rp = Math.min(2.3, (w.rp || 1) + dt * .55); const ok = w.tg >= 0 && w.tid === E.id[w.tg] && E.on[w.tg] && !E.hid[w.tg] && hyp(E.x[w.tg] - p.x, E.y[w.tg] - p.y) < R + 30; if (!ok) { w.tg = nearest(S, p.x, p.y, R); w.tid = E.id[w.tg]; w.rp = 1; }
