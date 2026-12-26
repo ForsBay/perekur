@@ -48,7 +48,7 @@ export function create(cfg) {
   for (const [i, k] of (cfg.pl.start || []).entries()) spawn(s, 0, k, 300 + (i % 3) * 35, 60 + i * 53 % 190, { quiet: 1 });
   if (cfg.army) { let i = 0; const list = Object.entries(cfg.army).flatMap(([k, n]) => Array(n).fill(k)); for (const k of list) spawn(s, 0, k, clamp(300 + UNITS[k].row * .9, 90, 420), 30 + (i++ * 67) % 240, { quiet: 1 }); s.T[0].order = 'def'; }
   if (cfg.groups) for (const [x, g] of cfg.groups) { let i = 0; for (const [k, n] of Object.entries(g)) for (let j = 0; j < n; j++) spawn(s, 1, k, x - UNITS[k].row * .8 + rnd(s, -15, 15), 30 + (i++ * 71 + 40) % 240, { quiet: 1, sleep: 1 }); }
-  if (type === 'caravan') { s.cart = spawn(s, 0, 'cart', 190, 150, { quiet: 1 }); s.cart.mhp = s.cart.hp = s.cart.hp * lvMul(cfg.en.lv); }
+  if (type === 'caravan') { s.cart = spawn(s, 0, 'cart', 190, 150, { quiet: 1 }); s.cart.mhp = s.cart.hp = s.cart.hp * lvMul(cfg.en.lv0 ?? cfg.en.lv); }
   if (type === 'raid') { s.cart = spawn(s, 1, 'cart', 1500, 150, { quiet: 1 }); s.cart.mhp = s.cart.hp *= 2.2; }
   if (type === 'duel') { s.obj.foes = [...cfg.foes]; s.obj.round = 0; s.obj.wait = 1.6; const h = spawn(s, 0, cfg.hero, 260, 150, { quiet: 1 }); s.hero = h.id; s.obj.hero = h.id; }
   if (type === 'hold' || type === 'night') { s.obj.time = cfg.time; s.wv = { t: 9, n: 0 }; } if (type === 'endless') s.wv = { t: 1e9, n: 0 };

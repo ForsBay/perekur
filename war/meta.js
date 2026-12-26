@@ -1,6 +1,6 @@
 // Прогресс между боями: сохранение, профиль войска, настройки боёв каждого режима. Чистые функции
 import { rng } from '../lib/core.js';
-import { UNITS, HIRE, FIG, FIGS, BASE, BATTLES, REGIONS, DIFF, PUZZLES, CHIEFS, RULES, unitCost, figCost, maxLv, ACH, SETS } from './content.js';
+import { UNITS, HIRE, FIG, FIGS, BASE, BATTLES, REGIONS, DIFF, PUZZLES, CHIEFS, RULES, unitCost, figCost, maxLv, lvMul, ACH, SETS } from './content.js';
 export const DEF = () => ({ v: 1, marks: 0, wax: 0, u: {}, fig: {}, base: {}, set: {}, own: {}, st: [{}, {}, {}], seen: {}, ach: {}, stat: {}, cup: { rank: 1, day: 0, won: 0 }, night: { best: 0, bestDiff: 0 }, page: {}, run: null, deck: null, menuStat: '', diff: 0, learned: {} });
 export const stars = (S, i, d = 0) => S.st[d][i] ?? 0;                     // биты: 1 победа, 2 и 4 цели
 export const bits = n => (n & 1) + (n >> 1 & 1) + (n >> 2 & 1);
@@ -17,10 +17,16 @@ export const regionOf = i => Math.floor(i / 8);
 const enFork = lv => { const R = rng(Math.floor(lv * 10) + 3), f = {}; for (const k of HIRE) f[k] = [lv >= 3 ? R.int(0, 1) : undefined, lv >= 5 ? R.int(0, 1) : undefined]; f.berserk[1] = 1; f.giant[1] = 0; return f; };
 // в турнире развилки приходят к бойцам врага по одной, а не все на 5-м уровне: иначе на одном ранге вырастает стена
 const cupFork = (lv, seed) => { const R = rng(seed), f = {}; for (const k of HIRE) { const a = R.int(0, 1), b = R.int(0, 1); f[k] = [lv >= 3 + R() * 2 ? a : undefined, lv >= 5 + R() * 3 ? b : undefined]; } if (f.berserk[1] !== undefined) f.berserk[1] = 1; if (f.giant[1] !== undefined) f.giant[1] = 0; return f; };
+// Поблажка первой сложности: с третьей попытки подряд враг слабее, а после боя, взятого с третьей попытки и позже, четыре следующих боя чуть легче.
+// Кто проигрывает по разу, её не увидит. Дуэлей не касается: там всё решает рука
+const EASE = [1, .87, .74, .64], AID = .92;
+export const ease = (S, i, d = 0) => { const b = BATTLES[i]; if (d || b.type === 'duel') return 1; return Math.min(EASE[Math.min(3, Math.max(0, (S.lose?.[i] || 0) - 1))] ** (b.ez || 1), S.aid > 0 && !(stars(S, i) & 1) ? AID : 1); };
+// вызывать до записи победы в S.st
+export const tally = (S, i, d, win) => { if (d) return; const L = S.lose ||= {}; if (!win) { L[i] = (L[i] || 0) + 1; return; } if (!(stars(S, i) & 1)) S.aid = L[i] >= 2 ? 4 : Math.max(0, (S.aid || 0) - 1); delete L[i]; };
 export function battleCfg(S, i, d = 0, seed = 1, pl) {
-  const b = BATTLES[i], q = DIFF[d], reg = regionOf(i), lv = b.lv + q.lv; const p = pl || profile(S);
+  const b = BATTLES[i], q = DIFF[d], reg = regionOf(i), ez = ease(S, i, d), lv0 = b.lv + q.lv, lv = ez < 1 ? 1 + (lvMul(lv0) * ez - 1) / .085 : lv0; const p = pl || profile(S);
   return { kind: 'camp', i, d, type: b.type, L: b.L, seed, region: reg, wx: REGIONS[reg].wx || '', night: b.type === 'night', time: b.time ? Math.round(b.time * (b.type === 'siege' ? 1 : 1 + d * .08)) : 0, goal: b.goal, gates: b.gates, hero: b.hero, foes: b.foes, army: b.army, groups: b.groups, boss: b.boss, flood: b.flood, chiefs: (b.chiefs || 1) + (d === 2 ? 1 : 0),
-    pl: { ...p, res: 300 + i * 12, start: b.army || b.type === 'duel' ? [] : ['sword', 'sword', ...(i > 1 ? ['archer'] : []), ...(i > 15 ? ['shield'] : [])], noEco: ['duel', 'ambush', 'caravan', 'raid'].includes(b.type) }, en: { lv, comp: b.comp || { sword: 1 }, eco: (.85 + Math.min(i, 10) * .05 + i * .011) * (b.type === 'siege' ? .85 : 1) * (b.ecoK || 1) * q.eco, aggr: b.aggr || 1, draw: b.draw || [], drawK: 1 + d * .35, start: b.start || [], w: (b.w || 1) * q.w * (.72 + i * .075), res: 280 + Math.min(i, 12) * 42 + i * 18, base: 4.5, calm: Math.max(15, 62 - i * 4), gold: 60 + i * 4, miners: 4 + reg * .5 | 0, popMax: 22 + reg * 4 + d * 4, fork: enFork(lv), bossK: (b.bossK || 1) * [1, 1.25, 1.5][d], gate: 1, statue: .75 + i * .014 } };
+    pl: { ...p, res: 300 + i * 12, start: b.army || b.type === 'duel' ? [] : ['sword', 'sword', ...(i > 1 ? ['archer'] : []), ...(i > 15 ? ['shield'] : [])], noEco: ['duel', 'ambush', 'caravan', 'raid'].includes(b.type) }, en: { lv, lv0, comp: b.comp || { sword: 1 }, eco: (.85 + Math.min(i, 10) * .05 + i * .011) * (b.type === 'siege' ? .85 : 1) * (b.ecoK || 1) * q.eco, aggr: b.aggr || 1, draw: b.draw || [], drawK: 1 + d * .35, start: b.start || [], w: (b.w || 1) * q.w * (.72 + i * .075) * Math.sqrt(ez), res: 280 + Math.min(i, 12) * 42 + i * 18, base: 4.5, calm: Math.max(15, 62 - i * 4), gold: 60 + i * 4, miners: 4 + reg * .5 | 0, popMax: 22 + reg * 4 + d * 4, fork: enFork(lv), bossK: (b.bossK || 1) * [1, 1.25, 1.5][d], gate: 1, statue: .75 + i * .014 } };
 }
 export const nightComp = n => ({ wraith: 6, ...(n > 1 && { spear: 2 }), ...(n > 3 && { spit: 1.3 }), ...(n > 5 && { husk: 1.4 }), ...(n > 7 && { wail: .8 }), ...(n > 10 && { rubber: .8, pin: 1 }), ...(n > 15 && { sharp: 1, clip: 1 }) });
 export function endlessCfg(S, d = 0, seed = 1, pl) { return { kind: 'erase', d, type: 'endless', L: 2300, seed, region: 0, wx: '', night: true, pl: pl || profile(S), en: { lv: .8, comp: { wraith: 1 }, noEco: true, popMax: 99, w: 1 } }; }

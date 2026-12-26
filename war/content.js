@@ -141,7 +141,7 @@ export const BATTLES = [
   { n: 'Золото в огне', type: 'gold', L: 2900, lv: 8.71, goal: 3000, comp: { berserk: 2, sword: 2, mage: 1, archer: 2 }, draw: ['ring', 'wall'], aggr: 1.3, start: ['berserk', 'berserk', 'archer', 'archer'], stars: ['t300', 'flags4'], unlock: null, marks: 190, text: 'Последний самородок плавится. Торопись.' },
   { n: 'Последний обоз', type: 'caravan', L: 3100, lv: 17.74, army: { sword: 5, archer: 5, shield: 4, priest: 2, mage: 1, bomber: 2, berserk: 1 }, groups: [[600, { berserk: 2, pin: 2 }], [1000, { sharp: 1, archer: 3, priest: 1 }], [1450, { husk: 2, spit: 2, wraith: 4 }], [1900, { clip: 2, mage: 1, sword: 3 }], [2350, { giant: 1, archer: 3 }], [2750, { giant: 1, berserk: 3, mage: 1 }]], stars: ['cart60', 'lost14'], unlock: null, marks: 200, text: 'В обозе последние чистые листы. Их ждут.' },
   { n: 'Последняя страница', type: 'statue', L: 3200, lv: 9.4, comp: { sword: 2, archer: 2, shield: 2, berserk: 1, mage: 1, priest: 1, giant: 1 }, draw: ['ring', 'wall'], chiefs: 2, aggr: 1.1, start: ['shield', 'shield', 'sword', 'sword', 'archer', 'archer', 'mage'], stars: ['cross3', 't420'], unlock: null, marks: 220, text: 'Всё красное войско против тебя.' },
-  { n: 'Рука с карандашом', type: 'boss', boss: 'hand', L: 2200, lv: 16.13, comp: { sword: 1 }, stars: ['cross5', 'hp60'], unlock: null, wax: 30, text: 'Она дорисовывает врагов прямо при тебе. Перечёркивай.' },
+  { n: 'Рука с карандашом', type: 'boss', boss: 'hand', L: 2200, lv: 16.13, ez: 2.3, comp: { sword: 1 }, stars: ['cross5', 'hp60'], unlock: null, wax: 30, text: 'Она дорисовывает врагов прямо при тебе. Перечёркивай.' },
 ];
 export const DIFF = [
   { n: 'Обычная', lv: 0, eco: 1, w: 1, rew: 1 },
