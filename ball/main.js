@@ -20,7 +20,8 @@ export const daySeed = () => { const d = new Date(); return Math.floor(Date.UTC(
 
 export default {
   id: 'ball', music: 'own', css: vars,
-  async load(api) { const [glass, gboss, title, icons, b0] = await Promise.all([...['glass', 'gboss', 'gtitle', 'gicons'].map(n => api.atlas(n)), img('ball/w0.webp')]); A.at = { glass, gboss, title, icons }; A.bgs = [b0]; },
+  async load(api) { const [glass, gboss, title, icons, b0] = await Promise.all([...['glass', 'gboss', 'gtitle', 'gicons'].map(n => api.atlas(n)), img('ball/w0.webp')]); A.at = { glass, gboss, title, icons }; await Promise.all(Object.values(A.at).map(async a => { try { a.img = await createImageBitmap(a.img); } catch { } }));                 // раскодированы один раз: Safari иначе раскодирует webp прямо в кадре
+    A.bgs = [b0]; },
   async start(api) { mend(await api.load(DEF)); const st = document.createElement('style'); st.textContent = css; document.head.append(st); const G = new Game(api); G.style = st; return G; },
 };
 
@@ -131,7 +132,7 @@ class Game {
   note(S) { if (S.bet) return S.bet.text + (S.bet.goal > 1 ? `: ${Math.min(S.bet.n, S.bet.goal)}/${S.bet.goal}` : '') + `, ещё ${S.bet.left}`; if (S.deal) return `${S.deal.n}, ещё ${Math.max(1, S.deal.end - S.row)}`; if (S.stage) { const n = goalLeft(S), g = S.goal, v = S.stage.vol ? `Залпов: ${S.left}` : ''; return [{ lamps: `Ламп: ${n}`, spark: 'Освободи шарик', boss: '', vase: 'Не разбей вазу' }[g] ?? '', v].filter(Boolean).join(', '); } return ''; }
   draw(g, w, h, dt) { this.frame(g, w, h, dt); this.ui.paint(dt); }
   frame(g, w, h, dt) {
-    const v = this.view; if (this.mode === 'arc') return this.arc.draw(g, w, h, dt); if (this.mode === 'map') return this.map.draw(g, w, h, dt); if (this.mode === 'home') { v.home(g, dt, this.homeBox()); return; } if (this.mode === 'enter') { if (v.enter(g, dt, this.homeBox())) this.land(); return; }
+    const v = this.view; v.q = this.api.quality; if (this.mode === 'arc') return this.arc.draw(g, w, h, dt); if (this.mode === 'map') return this.map.draw(g, w, h, dt); if (this.mode === 'home') { v.home(g, dt, this.homeBox()); return; } if (this.mode === 'enter') { if (v.enter(g, dt, this.homeBox())) this.land(); return; }
     const S = this.s; let hand = null; if (!S) return; if (S.phase === 'aim' && this.ang != null && this.live && !S.armed) { if (!this.tr || this.tr.a !== this.ang || this.tr.v !== S.vol || this.tr.x !== S.xray) { this.tr = trace(S, this.ang); this.tr.a = this.ang; this.tr.v = S.vol; this.tr.x = S.xray; } } else if (!this.d.seen.aim && S.phase === 'aim' && this.live && this.o.kind !== 'daily') { const a = Math.PI / 2 + .62 * Math.sin(this.playT * 1.5 - 1.2), u = clamp(this.playT * 1.4 - .8); if (u > 0) { this.tr = trace(S, a); hand = [S.x + Math.cos(a) * 190, FY - Math.sin(a) * 190, u]; } } else this.tr = null; if (S.phase === 'fly' && S.open.swing && !this.d.seen.swing && !S.swung && S.vt > .7 && this.o.kind !== 'stage' | 0) { const u = S.vt * .9 % 1; hand = [90 + 210 * u, 400 - 190 * u, Math.sin(u * 3.14)]; } if (S.swung) this.d.seen.swing = 1;
     const m = this.meter(S), A1 = S.armed ? { ...(this.pt || { r: -1 }), k: S.armed, aim: ABILS[S.armed].aim } : null, box = v.land ? [-120, 80] : [this.view.W * .5, -30]; v.draw(g, S, dt, { ...m, trace: this.tr, fine: this.ptr?.fine && this.ang != null, hand, arm: A1, tube: box, note: this.note(S), touch: this.ptr && S.phase === 'aim' && S.night > 0 ? v.toWorld(this.ptr.x, this.ptr.y) : null }); this.ui.frame(S, dt);
   }

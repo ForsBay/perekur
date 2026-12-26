@@ -48,7 +48,7 @@ export function screens(G) {
       const rcl = h('button.rcl', { onclick: tap(() => S.armed ? G.ability(S.slots.findIndex(s => s.k === S.armed)) : recall(G.s)) }, h('span')); hud = { S, ab: [0, 1].map(i => S.slots[i] ? ab(S.slots[i], i) : h('span')), rcl, f: [-1, -1], st: '-' }; root.append(h('button.psb', { onclick: tap(() => U.pause()), 'aria-label': 'Пауза' }, h('i'), h('i')), h('div.hudb' + (S.slots.length ? '' : '.solo'), hud.ab[0], rcl, hud.ab[1])); U.frame(S, 0);
     },
     frame(S) {
-      if (!hud) return; if (hud.S !== S) return U.play(); S.slots.forEach((s, i) => { const c = costOf(s), f = Math.min(100, Math.floor(S.light / c * 100)), ok = canUse(S, s.k), k = f * 4 + (ok ? 1 : 0) + (S.armed === s.k ? 2 : 0); if (k !== hud.f[i]) { const b = hud.ab[i]; b.style.setProperty('--f', f + '%'); b.classList.toggle('ok', ok); b.classList.toggle('on', S.armed === s.k); hud.f[i] = k; } });
+      if (!hud) return; if (hud.S !== S) return U.play(); S.slots.forEach((s, i) => { const c = costOf(s), f = S.light >= c ? 100 : Math.floor(S.light / c * 33) * 3, ok = canUse(S, s.k), k = f * 4 + (ok ? 1 : 0) + (S.armed === s.k ? 2 : 0); if (k !== hud.f[i]) { const b = hud.ab[i]; b.style.setProperty('--f', f + '%'); b.classList.toggle('ok', ok); b.classList.toggle('on', S.armed === s.k); hud.f[i] = k; } });
       const st = S.armed ? 'x' : S.phase === 'fly' && !S.home && S.vt > .5 ? 'r' : ''; if (st !== hud.st) { hud.st = st; const s = hud.rcl.firstChild; s.textContent = st === 'x' ? 'Отмена' : st === 'r' ? 'Вернуть все' : ''; hud.rcl.classList.toggle('off', !st); hud.rcl.classList.toggle('dn', st === 'r'); hud.rcl.dataset.t = st; }
     },
     tick() { }, hand() { }, arm() { },
