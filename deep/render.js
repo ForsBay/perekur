@@ -30,12 +30,12 @@ export class View {
     this.t += dt; const c = this.cam; let tx, ty, tz, k = 5;
     if (mode === 'hub' || !R) { const q = this.hubCam(); tx = q.x; ty = q.y; tz = q.z; k = 3.2; this.hub = damp(this.hub, 1, 4, dt); }
     else {
-      this.hub = damp(this.hub, 0, 5, dt); const J = R.J, v = hyp(R.vx, R.vy);
+      this.hub = damp(this.hub, 0, 5, dt); const J = R.J, v = hyp(R.vx, R.vy), B = R.G && !R.G.dead && R.mode === 'dig' ? R.G : null, nr = B ? 1 - clamp((Math.abs(R.y - B.cy) - 8) / 5) : 0;
       if (R.mode === 'jerk' && J) { const la = clamp(J.v * .30, 1, 7.5), q = onRail(J.r, Math.min(J.L, J.s + la), 0); this.lead[0] = damp(this.lead[0], q.x - R.x, 5, dt); this.lead[1] = damp(this.lead[1], q.y - R.y, 5, dt); tz = this.S * (J.ph === 'tense' ? 1.12 : lerp(.92, .74, clamp(J.v / 24))); k = 14; }
-      else { const a = R.dig > .3 ? 1.1 : .5; this.lead[0] = damp(this.lead[0], Math.cos(R.ang) * a + R.vx * .16, 2.4, dt); this.lead[1] = damp(this.lead[1], Math.sin(R.ang) * a + R.vy * .20 + .5, 2.4, dt); tz = this.S * (R.G && !R.G.dead ? .74 : 1 - clamp((v - 6) / 12) * .12); k = 8; }
-      if (R.G && !R.G.dead) { tx = lerp(R.x, R.G.cx, .5); ty = lerp(R.y, R.G.cy, .4); } else { tx = R.x + this.lead[0]; ty = R.y + this.lead[1]; } if (R.mode === 'done') { ty = R.y - 1; k = 4; }
+      else { const a = R.dig > .3 ? 1.1 : .5; this.lead[0] = damp(this.lead[0], Math.cos(R.ang) * a + R.vx * .16, 2.4, dt); this.lead[1] = damp(this.lead[1], Math.sin(R.ang) * a + R.vy * .20 + .5, 2.4, dt); tz = this.S * lerp(1 - clamp((v - 6) / 12) * .12, .74, nr); k = 8; }
+      tx = R.x + this.lead[0] * (1 - nr); ty = R.y + this.lead[1] * (1 - nr); if (nr) { tx = lerp(tx, B.cx, .5 * nr); ty = lerp(ty, B.cy, .4 * nr); } if (R.mode === 'done') { ty = R.y - 1; k = 4; }
     }
-    c.x = damp(c.x, tx, k, dt); c.y = damp(c.y, ty, k, dt); c.z = damp(c.z, tz, mode === 'hub' ? 3 : 3.4, dt); if (R && mode !== 'hub') { const hw = this.w / (2 * U * c.z); c.x = hw * 2 > W ? 20 : clamp(c.x, hw - 1.2, W - hw + 1.2); }
+    c.x = damp(c.x, tx, k, dt); c.y = damp(c.y, ty, k, dt); c.z = damp(c.z, tz, mode === 'hub' ? 3 : 3.4, dt); if (R && mode !== 'hub') { const hw = this.w / (2 * U * c.z), mx = hw * .72, my = this.h / (2 * U * c.z) * .66; c.x = clamp(c.x, R.x - mx, R.x + mx); c.y = clamp(c.y, R.y - my, R.y + my); c.x = hw * 2 > W ? 20 : clamp(c.x, hw - 1.2, W - hw + 1.2); }
     this.shk = Math.max(0, this.shk - dt * 2.4); if (R) this.podAnim(dt, R);
   }
   podAnim(dt, R) {
