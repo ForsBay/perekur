@@ -1,0 +1,40 @@
+// Карта этапов: одна длинная траектория искры, на каждом отскоке колба с номером. Мир сзади меняется по мере прокрутки
+import { clamp, damp, lerp, TAU } from '../lib/core.js';
+import { HC, LOOKS, FONT } from './glass.js';
+import { PALS, BOSSES } from './vcontent.js';
+
+const P = 74, HD = 86;                                // шаг по высоте и просвет между мирами
+export class StageMap {
+  constructor(G) { this.G = G; this.y = 0; this.v = 0; this.n = []; this.t = 0; this.sel = 0; }
+  layout() {
+    const { w, h } = this.G.api, W = Math.min(w, 460), x0 = (w - W) / 2, R = 27; this.w = w; this.h = h; this.n = []; let y = 0; for (let i = 0; i < 120; i++) { const k = i % 15, wd = Math.floor(i / 15); if (!k) y += HD; const boss = k === 14, side = i % 2 ? 1 : 0, m = R + 16; this.n.push({ id: i + 1, w: wd, boss, x: boss ? w / 2 : x0 + (side ? W - m : m) + (k % 3 === 1 ? (side ? -1 : 1) * W * .16 : 0), y: (y += boss ? P * 1.25 : P), hue: PALS[wd][k % 4], q: 0 }); if (boss) y += P * .8; }
+    this.H = y + 120; this.y = clamp(this.y, 0, this.max());
+  }
+  max() { return Math.max(0, this.H - this.h * .55); }
+  next() { const s = this.G.d.stars; for (let i = 1; i <= 120; i++) if (!s[i]) return i; return 121; }
+  open(id) { if (!this.n.length) this.layout(); this.t = 0; const q = this.n[Math.min(119, (id || Math.min(120, this.next())) - 1)]; this.y = clamp(q.y - this.h * .42, 0, this.max()); this.v = 0; this.sel = 0; this.G.view.setWorld(q.w); }
+  sy(y) { return this.h * .86 - (y - this.y); }       // экран: первый этап внизу, дорога уходит вверх
+  down(p) { this.p = p; this.v = 0; p.my = this.y; p.far = 0; }
+  move(p) { if (p !== this.p) return; const d = p.y - p.sy; if (Math.abs(d) > 9 || Math.abs(p.x - p.sx) > 14) p.far = 1; if (p.far) { const o = this.y; this.y = clamp(p.my + d, -40, this.max() + 40); this.v = lerp(this.v, (this.y - o) * 60, .5); } }
+  up(p, c) { if (p !== this.p) return; this.p = null; if (p.far || c || p.y < this.G.api.safe.top + 62) return; let b = null, bd = 44 * 44; for (const q of this.n) { const D = (q.x - p.x) ** 2 + (this.sy(q.y) - p.y) ** 2, r = q.boss ? 66 * 66 : bd; if (D < r) { b = q; bd = D; } } if (!b) return; if (b.id > this.next()) { b.q = 1; this.G.audio.clang(0); this.G.api.toast('Сначала этап ' + this.next()); return; } b.q = 1; this.G.audio.note(b.hue, 2); this.G.ui.stage(b.id); }
+  wheel(d) { this.v -= d * 5; }
+  update(dt) { this.t += dt; if (!this.p) { this.y += this.v * dt; this.v = damp(this.v, 0, 3.2, dt); if (this.y < 0) this.y = damp(this.y, 0, 12, dt); const m = this.max(); if (this.y > m) this.y = damp(this.y, m, 12, dt); } }
+  // дорога уходит под верхнюю полосу: сплошной цвет мира, ниже плавно сходит на нет
+  roof(g, w) { const T = this.G.api.safe.top, H = T + 104, c = LOOKS[this.G.view.world].d, q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, c); q.addColorStop((T + 62) / H, c); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(0, 0, w, H); }
+  draw(g, w, h, dt) { this.road(g, w, h, dt); this.roof(g, w); }
+  road(g, w, h, dt) {
+    const v = this.G.view, d = this.G.d, nx = this.next(), A = v.at.glass, B = v.at.gboss, t = this.t, mid = this.y + h * .36; v.t += dt; let cw = 0; for (const q of this.n) if (q.y < mid) cw = q.w; if (cw !== v.world) { v.oldR = 1.4; v.setWorld(cw, 1); } v.sky(g, 1, dt);
+    const l = this.n, y0 = -90, y1 = h + 90; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const pass of [0, 1, 2]) { let i0 = -1; for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], ya = this.sy(a.y), yb = this.sy(b.y); if (ya < y0 && yb < y0 || ya > y1 && yb > y1) continue; const on = b.id <= nx, c = LOOKS[a.w]; if (pass === 2) { if (!on) continue; continue; } if (on) { g.strokeStyle = pass ? '#fff' : c.a; g.globalAlpha = pass ? .85 : .34; g.lineWidth = pass ? 2.4 : 11; g.setLineDash([]); } else { if (!pass) continue; g.strokeStyle = 'rgba(255,255,255,.32)'; g.globalAlpha = 1; g.lineWidth = 2.6; g.setLineDash([.1, 11]); } g.beginPath(); g.moveTo(a.x, ya); g.lineTo(b.x, yb); g.stroke(); } } g.setLineDash([]); g.globalAlpha = 1;
+    // искра бежит по пройденной дороге к текущей колбе
+    if (nx > 1 && nx <= 120) { const n = Math.min(5, nx - 1), u = t * 1.5 % (n + .7), k = Math.floor(u), f = u - k; if (k < n) { const a = l[nx - 1 - n + k], b = l[nx - n + k]; v.balls(g, { balls: [{ x: lerp(a.x, b.x, f), y: lerp(this.sy(a.y), this.sy(b.y), f), vx: b.x - a.x, vy: a.y - b.y, heat: Math.min(3, k) }] }, dt); } }
+    for (let k = 0; k < 8; k++) { const q = l[k * 15], y = this.sy(q.y - 72); if (y < -40 || y > h + 40) continue; const s = LOOKS[k].n, st = l.slice(k * 15, k * 15 + 15).reduce((a, x) => a + (d.stars[x.id] || 0), 0), open = q.id <= nx; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 25px ${FONT}`; g.lineWidth = 6; g.strokeStyle = 'rgba(10,4,34,.5)'; g.strokeText(s, w / 2, y - 4); g.fillStyle = open ? '#fff' : 'rgba(255,255,255,.6)'; g.fillText(s, w / 2, y - 4); g.font = `700 14px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(open ? st + ' из 45' : 'впереди', w / 2, y + 17); }
+    for (const q of l) {
+      const y = this.sy(q.y); if (y < -90 || y > h + 90) continue; q.q = Math.max(0, q.q - dt * 3.2); const s = d.stars[q.id] || 0, now = q.id === nx, lock = q.id > nx, f = lock ? 0 : now ? .5 + .42 * Math.sin(t * 2.2) : [.3, .42, .7, 1][s], z = (1 + Math.sin(q.q * 3.14 * 2) * .1 * q.q) * (now ? 1.08 + .03 * Math.sin(t * 4.4) : 1), hue = q.boss ? [3, 5, 0, 4, 8, 6, 7, 6][q.w] : q.hue;
+      if (!lock) { const r = (q.boss ? 120 : 62) * (now ? 1.25 : 1) * z; g.globalCompositeOperation = 'lighter'; g.globalAlpha = now ? .75 : .22 + s * .1; g.drawImage(v.gl[hue], q.x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } if (now) { const u = t % 1.6 / 1.6; g.globalAlpha = (1 - u) * .8; g.strokeStyle = '#fff'; g.lineWidth = 2.5; const r = (q.boss ? 58 : 30) + u * 26; g.beginPath(); g.roundRect(q.x - r, y - r, r * 2, r * 2, r * .5); g.stroke(); g.globalAlpha = 1; }
+      if (q.boss) { const k = BOSSES[q.w].k, kk = B.k * .82 * z, put = (n, cut) => { const r = B.s[n][0], c = clamp(cut, 0, r[3]); g.drawImage(B.img, r[0], r[1] + c, r[2], r[3] - c, q.x + r[4] * kk, y + (r[5] + c) * kk, r[2] * kk, (r[3] - c) * kk); }; if (lock) g.globalAlpha = .62; put(`B_${k}d`, 0); g.globalAlpha = 1; if (!lock) { const r = B.s[`B_${k}l`][0]; put(`B_${k}l`, r[3] * (1 - f)); } if (lock) A.draw(g, 'lock', 0, q.x, y, .001); }
+      else { if (lock) g.globalAlpha = .55; v.sprite(g, `b${hue}d`, q.x, y, z); g.globalAlpha = 1; if (!lock) { const r = A.s[`b${hue}l`][0], top = r[5] * A.k; v.sprite(g, `b${hue}l`, q.x, y, z, clamp(lerp(21, -27, f) - top, 0, 60)); } v.num(g, q.id, hue, q.x, y + 2, 1.12 * z); }
+      if (s) { const yy = y + (q.boss ? 54 : 37); for (let i = 0; i < 3; i++) { const on = i < s, x = q.x + (i - 1) * 15; v.at.icons.draw(g, on ? 'm_star1' : 'm_star0', 0, x, yy, on ? .155 : .13); } }
+    }
+  }
+}
