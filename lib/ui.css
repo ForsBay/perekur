@@ -67,3 +67,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @media(min-width:760px){#menu .list{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
 #menu .g.soon{filter:saturate(.45) brightness(.62)}#menu .g.soon:active{transform:none}
+
+/* Бой: бесконечные анимации и переходы в кнопках поверх холста роняют iPhone с 60 до 30 кадров (замер 26.12). Готовность видно по цвету и свечению */
+.abi.ok,.swarm-throw.hot,.swarm-pips i.nx,.swarm-veil.low i,.dp-bt .hot,.dp-hud ::after,.war-hud .war-hl,.war-hud ::after{animation:none!important}
+.swarm-hud circle,.dp-hud circle,.swarm-hud .bar>i,.dp-hud .bar>i,.war-hud .bar>i{transition:none!important}
+.swarm-veil.low i,.war-pen.red::after,.war-act.atk.ok::after{opacity:.75}
