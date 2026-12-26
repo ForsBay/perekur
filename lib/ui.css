@@ -72,3 +72,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .abi.ok,.swarm-throw.hot,.swarm-pips i.nx,.swarm-veil.low i,.dp-bt .hot,.dp-hud ::after,.war-hud .war-hl,.war-hud ::after{animation:none!important}
 .swarm-hud circle,.dp-hud circle,.swarm-hud .bar>i,.dp-hud .bar>i,.war-hud .bar>i{transition:none!important}
 .swarm-veil.low i,.war-pen.red::after,.war-act.atk.ok::after{opacity:.75}
+
+/* Кнопка «во весь экран», только компьютер. Стоит под паузой; у «Глубины» пауза слева */
+#fs{position:fixed;z-index:30;right:calc(18px*var(--z,1));top:calc((var(--st) + 84px)*var(--z,1));width:calc(46px*var(--z,1));height:calc(46px*var(--z,1));border-radius:32%;background:rgba(12,8,30,.55);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22);opacity:.72;transition:opacity .15s,transform .12s}
+#fs:hover{opacity:1;transform:scale(1.07)}#fs:active{transform:scale(.94)}
+#fs::before{content:"";position:absolute;inset:27%;background:linear-gradient(#fff,#fff) 0 0/36% 13%,linear-gradient(#fff,#fff) 0 0/13% 36%,linear-gradient(#fff,#fff) 100% 0/36% 13%,linear-gradient(#fff,#fff) 100% 0/13% 36%,linear-gradient(#fff,#fff) 0 100%/36% 13%,linear-gradient(#fff,#fff) 0 100%/13% 36%,linear-gradient(#fff,#fff) 100% 100%/36% 13%,linear-gradient(#fff,#fff) 100% 100%/13% 36%;background-repeat:no-repeat}
+#fs.on::before{inset:24%;transform:rotate(180deg);clip-path:none;background-position:32% 0,32% 0,68% 0,68% 0,32% 100%,32% 100%,68% 100%,68% 100%}
+body[data-g=deep] #fs{right:auto;left:calc(12px*var(--z,1))}

@@ -13,6 +13,7 @@ import { css, vars } from './skin.js';
 import { setSpark } from './looks.js';
 
 const A = {}, img = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const bgk = () => innerWidth > innerHeight * 1.02 ? 'p' : 'w';
 const ROOTS = [55, 53, 57, 55, 52, 58, 54, 50, 56, 51], WN = 10, SLOT = { endless: 'run', daily: 'drun', stage: 'srun' };   // тональность каждого мира
 // best — рекорды, vk — что игрок уже видел, ab — уровни умений, slots — выбранные умения, sf — проигрыши подряд на этапе
 const DEF = { v: 0, coins: 0, gems: 3, perm: {}, best: { row: 0, score: 0, wave: 0, ascore: 0, feat: 0 }, vk: {}, ab: { hammer: 1, prism: 1 }, slots: ['hammer', ''], stars: {}, sf: {}, run: null, drun: null, srun: null, arc: null, st: {}, ach: {}, daily: { d: '', s: 0, n: 0 }, look: { spark: 'base', tail: 'base', world: -1 }, own: ['base'], seen: {}, runs: 0, menuStat: '', known: ['plain', 'fire'], drum: ['plain', 'fire', 'plain', 'fire', 'plain', 'fire'], lv: {}, rk: {}, bosses: {} };
@@ -20,8 +21,8 @@ export const daySeed = () => { const d = new Date(); return Math.floor(Date.UTC(
 
 export default {
   id: 'ball', music: 'own', css: vars,
-  async load(api) { const [glass, gboss, title, icons, b0] = await Promise.all([...['glass', 'gboss', 'gtitle', 'gicons'].map(n => api.atlas(n)), img('ball/w0.webp')]); A.at = { glass, gboss, title, icons }; await Promise.all(Object.values(A.at).map(async a => { try { a.img = await createImageBitmap(a.img); } catch { } }));                 // раскодированы один раз: Safari иначе раскодирует webp прямо в кадре
-    A.bgs = [b0]; },
+  async load(api) { const [glass, gboss, title, icons, b0] = await Promise.all([...['glass', 'gboss', 'gtitle', 'gicons'].map(n => api.atlas(n)), img(`ball/${bgk()}0.webp`)]); A.at = { glass, gboss, title, icons }; await Promise.all(Object.values(A.at).map(async a => { try { a.img = await createImageBitmap(a.img); } catch { } }));                 // раскодированы один раз: Safari иначе раскодирует webp прямо в кадре
+    A.bgs = [b0]; A.bk = bgk(); },
   async start(api) { mend(await api.load(DEF)); const st = document.createElement('style'); st.textContent = css; document.head.append(st); const G = new Game(api); G.style = st; return G; },
 };
 
@@ -38,7 +39,7 @@ class Game {
     api.settings = () => this.back();   // Esc от оболочки: закрыть лист или открыть свою паузу, без второго окна поверх
     this.api = api; this.d = api.data; this.at = A.at; this.view = new Glass(A.at, A.bgs); this.audio = makeAudio(); this.mode = 'home'; this.ptr = null; this.keys = {}; this.ang = null; this.tr = null; this.bot = null; this.t = 0; this.stages = STAGES; this.arc = null; this.calmMotion = matchMedia?.('(prefers-reduced-motion:reduce)').matches;
     this.un = () => this.audio.unlock(); addEventListener('pointerdown', this.un, true); addEventListener('keydown', this.un, true); this.pev = e => { this.pe = e; }; for (const n of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(n, this.pev, true); this.vis = () => document.hidden ? this.audio.suspend() : this.audio.resume(); document.addEventListener('visibilitychange', this.vis);
-    this.ctxm = e => e.preventDefault(); api.canvas.addEventListener('contextmenu', this.ctxm); for (let i = 1; i < WN; i++) setTimeout(() => img(`ball/w${i}.webp`).then(m => { A.bgs[i] = m; if (this.view.world === i) this.view.stat = null; }), 200 + i * 120); if (this.calmMotion) this.view.shake = () => { };
+    this.ctxm = e => e.preventDefault(); api.canvas.addEventListener('contextmenu', this.ctxm); this.loadBg(1); if (this.calmMotion) this.view.shake = () => { };
     this.view.onDing = (l, big) => { this.audio.note([0, 2, 4, 5, 7, 9, 11, 12][l] ?? l, big ? 3 : 1); }; setSpark(this.view, this.d.look); this.map = new StageMap(this); this.ui = screens(this); this.debug = this.tools(); this.resize(api.w, api.h); this.home(1);
   }
   save() { this.d.menuStat = this.d.best.row ? 'Ряд ' + this.d.best.row : ''; this.api.put(); }
@@ -131,7 +132,7 @@ class Game {
   }
 
   /* ---------- кадр ---------- */
-  homeBox() { const { w, h, safe } = this.api, T = safe.top; if (w >= 900 && h >= 640) { const H = Math.min(h * .40, 440, w * .3); return { top: 64, y: h * .075 + 14, w: w * .62, h: H }; } return w > h * 1.02 ? { top: 70, y: h * .25, x1: w * .5, w: Math.min(w * .44, 520), h: Math.min(h * .55, 270) } : { top: T + 60, y: T + Math.max(66, (h - T) * .1), w: Math.min(w - 24, 420), h: Math.min((h - T) * .28, 230) }; }
+  homeBox() { const { w, h, safe } = this.api, T = safe.top; if (w >= 900 && h >= 640) { const y0 = h * .075 + 14, H = Math.min(h * .40, 440, w * .3, h - (h < 880 ? 412 : 520) - y0 - 22); return { top: 64, y: y0, w: w * .62, h: H }; } return w > h * 1.02 ? { top: 70, y: h * .25, x1: w * .5, w: Math.min(w * .44, 520), h: Math.min(h * .55, 270) } : { top: T + 60, y: T + Math.max(66, (h - T) * .1), w: Math.min(w - 24, 420), h: Math.min((h - T) * .28, 230) }; }
   meter(S) {
     const o = this.o; if (o.kind === 'stage') { const s = S.stage.stars, m = s[2] * 1.12; return { label: 'Этап', value: o.id, fill: S.score / m, marks: [[s[1] / m, S.score >= s[1] ? 1 : 0], [s[2] / m, S.score >= s[2] ? 1 : 0]] }; }
     const b = Math.max(3000, o.kind === 'daily' ? this.d.daily.s : this.d.best.score), q = S.score / b, over = q >= 1; return { label: 'Ряд', value: S.row, fill: over ? .74 + .24 * (1 - Math.exp(1 - q)) : q * .74, marks: [[.74, over ? 1 : 0]] };
@@ -143,7 +144,9 @@ class Game {
     const S = this.s; let hand = null; if (!S) return; if (S.phase === 'aim' && this.ang != null && this.live && !S.armed) { if (!this.tr || this.tr.a !== this.ang || this.tr.v !== S.vol || this.tr.x !== S.xray) { this.tr = trace(S, this.ang); this.tr.a = this.ang; this.tr.v = S.vol; this.tr.x = S.xray; } } else if (!this.d.seen.aim && S.phase === 'aim' && this.live && this.o.kind !== 'daily') { const a = Math.PI / 2 + .62 * Math.sin(this.playT * 1.5 - 1.2), u = clamp(this.playT * 1.4 - .8); if (u > 0) { this.tr = trace(S, a); hand = [S.x + Math.cos(a) * 190, FY - Math.sin(a) * 190, u]; } } else this.tr = null; if (S.phase === 'fly' && S.open.swing && !this.d.seen.swing && !S.swung && S.vt > .7 && this.o.kind !== 'stage' | 0) { const u = S.vt * .9 % 1; hand = [90 + 210 * u, 400 - 190 * u, Math.sin(u * 3.14)]; } if (S.swung) this.d.seen.swing = 1;
     const m = this.meter(S), A1 = S.armed ? { ...(this.pt || { r: -1 }), k: S.armed, aim: ABILS[S.armed].aim } : null, box = v.land ? [-120, 80] : [this.view.W * .5, (v.hu.y + v.hu.h - 5 - v.fy0) / v.s]; v.draw(g, S, dt, { ...m, trace: this.tr, fine: this.ptr?.fine && this.ang != null, hand, arm: A1, tube: box, note: this.note(S), touch: this.ptr && S.phase === 'aim' && S.night > 0 ? v.toWorld(this.ptr.x, this.ptr.y) : null }); v.buttons(g, dt, this.ui.bar(S), !this.over);
   }
-  resize(w, h) { this.view.layout(w, h, this.api.safe, this.api.dpr); this.arc?.resize(w, h); this.ui?.layout(); this.map?.layout(); }
+  // фоны: высокие для телефона (w), широкие для монитора (p). Повернули или растянули окно — подгружаем другой набор
+  loadBg(from = 0) { const k = A.bk = bgk(); for (let i = from; i < WN; i++) setTimeout(() => A.bk === k && img(`ball/${k}${i}.webp`).then(m => { if (A.bk !== k) return; A.bgs[i] = m; if (this.view.world === i) this.view.stat = null; }), (i === this.view.world ? 0 : 200) + i * 120); }
+  resize(w, h) { if (A.bk !== bgk()) this.loadBg(); this.view.layout(w, h, this.api.safe, this.api.dpr); this.arc?.resize(w, h); this.ui?.layout(); this.map?.layout(); }
   onpause(v) { if (v) this.audio.suspend(); else this.audio.resume(); }
   stop() { if (this.mode === 'arc') this.arc.keep(); else if (this.mode === 'play') this.keep(); this.save(); this.audio.stop(); this.style.remove(); removeEventListener('pointerdown', this.un, true); removeEventListener('keydown', this.un, true); for (const n of ['pointerdown', 'pointermove', 'pointerup']) removeEventListener(n, this.pev, true); document.removeEventListener('visibilitychange', this.vis); this.api.canvas.removeEventListener('contextmenu', this.ctxm); }
   tools() {
