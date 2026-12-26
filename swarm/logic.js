@@ -102,7 +102,7 @@ function onPick(S, k, v, x, y) {
 
 /* ---------- карточки уровня ---------- */
 export const plan = S => S.st.bosses.length > 0 || S.t > RUN.evoT;   // чертёж сборок лежит у первого босса
-const canEvo = (S, w) => plan(S) && !w.evo && w.lv >= WMAX && S.it[WEAPONS[w.i].need] >= RUN.evoI;
+export const canEvo = (S, w) => plan(S) && !w.evo && w.lv >= WMAX && S.it[WEAPONS[w.i].need] >= RUN.evoI;
 export function offers(S, n = S.m.card) {
   const out = [], pool = [], has = id => S.w.find(w => w.id === id), nW = S.w.length, nI = Object.keys(S.it).length, slots = S.m.slots; for (const w of S.w) if (canEvo(S, w)) out.push({ k: 'evo', id: w.id });
   for (const T of WEAPONS) { const w = has(T.id); if (S.ban.includes(T.id)) continue; if (w) { if (w.lv < WMAX) pool.push({ k: 'w', id: T.id, lv: w.lv + 1, p: 3 }); } else if (nW < slots && S.open.includes(T.id)) pool.push({ k: 'w', id: T.id, lv: 1, new: 1, p: nW < 2 ? 2.4 : 1.1 }); }
