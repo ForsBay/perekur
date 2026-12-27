@@ -4,6 +4,7 @@ import { World, HARD, STEEL, hash } from './world.js';
 import { Rope } from './rope.js';
 import { startJerk, stepJerk } from './jerk.js';
 import { startGuard, stepGuard, hitGuard } from './guard.js';
+import { stepEvents, evOn } from './events.js';
 import { initHunt, stepHunt, bounty, beatHunt, act, small, seen, packHunt, unpackHunt, rare } from './hunt.js';
 import { rng, clamp, damp } from '../lib/core.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b);
@@ -29,8 +30,8 @@ function evict(R, t, need) {
   let sum = 0; R.cg.forEach((n, i) => sum += n * ORES[i].v); for (const [v, i, n] of L) { const k = Math.min(n, Math.ceil(need)); if (k <= 0) break; R.val -= R.val * v * k / sum; sum -= v * k; R.cg[i] -= k; R.load -= k; need -= k; R.ev.push({ t: 'swap', o: i, n: k, x: R.x, y: R.y }); if (need <= .01) break; } R.load = Math.max(0, R.load); return true;
 }
 export function addOre(R, t, n, slots, x, y, k = 1, over = 1) {
-  if (R.load + slots > R.s.cap * over + .01 && !evict(R, t, R.load + slots - R.s.cap * over)) return false; R.load += slots; R.cg[t] += n; if (R.ch.t === t) R.ch.n++; else R.ch = { t, n: 1 }; const st = R.w.at(Math.max(0, y)), base = oreV(t, st.tier) * (1 + .8 * st.frac) * n, cb = Math.min(R.ch.n - 1, 10) * .05 * R.s.chainK, bt = R.open > 0 ? R.s.beatV - 1 : 0, v = base * (1 + cb + bt) * k; R.val += v; R.stat.ore += n; if (bt) R.stat.beat += n; R.stat.chain = Math.max(R.stat.chain, R.ch.n);
-  R.ev.push({ t: 'ore', o: t, n, v, x, y, c: R.ch.n, bt: bt > 0 }); if (R.load >= R.s.cap - .01) R.ev.push({ t: 'full' }); return true;
+  if (R.load + slots > R.s.cap * over + .01 && !evict(R, t, R.load + slots - R.s.cap * over)) return false; R.load += slots; R.cg[t] += n; if (R.ch.t === t) R.ch.n++; else R.ch = { t, n: 1 }; const st = R.w.at(Math.max(0, y)), base = oreV(t, st.tier) * (1 + .8 * st.frac) * n, cb = Math.min(R.ch.n - 1, 10) * .05 * R.s.chainK, bt = R.open > 0 ? R.s.beatV - 1 : 0, vn = evOn(R, 'vein'), v = base * (1 + cb + bt) * k * (vn ? 2 : 1); if (evOn(R, 'order')) R.evn.n += n; R.val += v; R.stat.ore += n; if (bt) R.stat.beat += n; R.stat.chain = Math.max(R.stat.chain, R.ch.n);
+  R.ev.push({ t: 'ore', o: t, n, v, x, y, c: R.ch.n, bt: bt > 0 || vn }); if (R.load >= R.s.cap - .01) R.ev.push({ t: 'full' }); return true;
 }
 function porter(R) { if (!R.porter || R.load < R.s.cap - .5) return; const f = R.porter; R.porter = 0; R.sent = (R.sent || 0) + R.val * f; R.val *= 1 - f; R.load *= 1 - f; R.ev.push({ t: 'porter', x: R.x, y: R.y }); }
 const jerkApi = {
@@ -58,7 +59,7 @@ export function step(R, dt, inp) {
   const boost = R.boost = !!inp.boost && m > .3 && R.ov <= 0, hard0 = hardAt(st.tier, st.frac, st.li <= (R.sv.h0 ?? -1)), rad = s.R; let pw = s.pow * (1 + s.hot * clamp(R.heat / 100)) * (R.P.heat ? 1 + clamp(R.heat / 100) : 1);
   // бурение или полёт
   const p = m && dy > -.42 ? w.probe(R.x + dx * .5, R.y + dy * .5, rad * .86) : { f: 0, s: 0, steel: 0, h: 1 }, dig = p.s > p.steel, ratio = pw / (hard0 * p.h); let vt;
-  if (dig) { const vD = 2.3 * s.spd * clamp(ratio ** .95, .1, 2.3) * (boost ? s.boost : 1) * (R.ov > 0 ? .4 : 1) * (.74 + .52 * clamp(R.bite)) * (R.grind > 0 ? .6 : 1); vt = vD + (s.fly - vD) * Math.max(0, 1 - p.f * 3.2); }
+  if (dig) { const vD = 2.3 * s.spd * (evOn(R, 'crack') ? 1.75 : 1) * clamp(ratio ** .95, .1, 2.3) * (boost ? s.boost : 1) * (R.ov > 0 ? .4 : 1) * (.74 + .52 * clamp(R.bite)) * (R.grind > 0 ? .6 : 1); vt = vD + (s.fly - vD) * Math.max(0, 1 - p.f * 3.2); }
   else vt = s.fly * (dy > .3 ? 1.3 : dy < -.3 ? .95 : 1) * (boost ? 1.32 : 1);
   vt *= m * slowed; const k = dig ? 13 : slip ? 1.7 : 7; if (m) { R.vx = damp(R.vx, dx * vt, k, dt); R.vy = damp(R.vy, dy * vt, k, dt); } else { R.vx = damp(R.vx, 0, slip ? .7 : 5, dt); R.vy = damp(R.vy, 2.6, slip ? 1 : 3.5, dt); }
   R.dig = damp(R.dig, dig ? 1 : 0, 14, dt); if (m) { let d = Math.atan2(dy, dx) - R.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); if (dy > -.42 || Math.abs(d) < 1.2) R.ang += d * (1 - Math.exp(-(dig ? 9 : 7) * dt)); }
@@ -68,11 +69,11 @@ export function step(R, dt, inp) {
   if (n) R.rope.dug(nx, ny, rad + 1); R.rope.move(nx, ny); const L1 = R.rope.len(); R.ropeL = L1; if (L1 > s.rope && L1 > L0) { R.rope.move(ox, oy); nx = ox; ny = oy; R.vx *= .2; R.vy *= .2; if (!(R.tautT > 0)) { R.tautT = 2.5; R.ev.push({ t: 'taut' }); } } R.tautT = Math.max(0, (R.tautT || 0) - dt);
   R.x = nx; R.y = ny; R.stat.maxD = Math.max(R.stat.maxD, ny); if (!R.topD || ny > R.topD) R.topD = ny;
   // топливо и жар
-  const mv = hyp(R.vx, R.vy); if (!R.clock) { R.fuel -= (dig ? boost ? 1.75 : 1 : m ? boost ? 1 : .6 : .15) * s.burn * dt; if (s.regen && R.vy > 4 && !dig) R.fuel = Math.min(s.fuel, R.fuel + s.regen * dt); } else { R.clock -= dt; if (R.clock <= 0) { R.clock = 1e-6; return void startJerk(R); } }
-  const amb = (ty === 5 ? 7.5 : 0) + (R.P.heat ? 6 : 0) - (cold ? 5 : 0); R.heat += ((dig ? 7 * (1 / ratio) ** .5 * s.heatK : 0) + (boost ? 21 * s.heatB * s.heatK : 0) + amb - (dig ? 4.4 : 13) * s.cool * (R.heat > 20 || cold ? 1 : R.heat / 20)) * dt; const lv = w.lava(R.x, R.y); if (lv > 1) { R.heat += 45 * dt; if (hurt(R, .3, 'lava')) { for (let a = -2; a < 2; a++) for (let b = -2; b < 2; b++) { const yy = R.y + a * Q + .1, xx = R.x + b * Q + .1; if (yy > 0 && w.lava(xx, yy)) { const z = w.at(yy); z.L[(Math.floor(yy / Q) - z.i * SR) * 80 + Math.floor(xx / Q)] = 0; } } R.ev.push({ t: 'splash', k: 'lava', x: R.x, y: R.y }); } }
+  const mv = hyp(R.vx, R.vy); if (!R.clock) { R.fuel -= evOn(R, 'flow') ? 0 : (dig ? boost ? 1.75 : 1 : m ? boost ? 1 : .6 : .15) * s.burn * dt; if (s.regen && R.vy > 4 && !dig) R.fuel = Math.min(s.fuel, R.fuel + s.regen * dt); } else { R.clock -= dt; if (R.clock <= 0) { R.clock = 1e-6; return void startJerk(R); } }
+  const amb = (ty === 5 ? 7.5 : 0) + (R.P.heat ? 6 : 0) - (cold ? 5 : 0); R.heat += (evOn(R, 'flow') ? -8 : (dig ? 7 * (1 / ratio) ** .5 * s.heatK : 0) + (boost ? 21 * s.heatB * s.heatK : 0) + amb - (dig ? 4.4 : 13) * s.cool * (R.heat > 20 || cold ? 1 : R.heat / 20)) * dt; const lv = w.lava(R.x, R.y); if (lv > 1) { R.heat += 45 * dt; if (hurt(R, .3, 'lava')) { for (let a = -2; a < 2; a++) for (let b = -2; b < 2; b++) { const yy = R.y + a * Q + .1, xx = R.x + b * Q + .1; if (yy > 0 && w.lava(xx, yy)) { const z = w.at(yy); z.L[(Math.floor(yy / Q) - z.i * SR) * 80 + Math.floor(xx / Q)] = 0; } } R.ev.push({ t: 'splash', k: 'lava', x: R.x, y: R.y }); } }
   if (R.heat >= 100 && R.ov <= 0) { R.ov = 2.4; R.heat = 78; R.ev.push({ t: 'overheat', x: R.x, y: R.y }); hurt(R, .5, 'heat'); } if (R.heat <= 0) { R.heat = 0; if (cold) { R.cold += dt; if (R.cold > 2.5 && !(R.coldE > 0)) { R.coldE = 6; R.ev.push({ t: 'freeze' }); } } } else R.cold = Math.max(0, R.cold - dt * 2); R.coldE = Math.max(0, (R.coldE || 0) - dt);
   if (s.heal) R.hull = Math.min(s.hull, R.hull + s.hull * s.heal * dt);
-  objects(R, dt, dx, dy, dig, boost, ratio); if (R.mode !== 'dig') return; foes(R, dt, dx, dy, m, boost, pw / hard0); if (R.mode !== 'dig') return; stepHunt(R, dt, inp); shots(R, dt); bombs(R, dt); if (R.mode !== 'dig') return;
+  objects(R, dt, dx, dy, dig, boost, ratio); if (R.mode !== 'dig') return; foes(R, dt, dx, dy, m, boost, pw / hard0); if (R.mode !== 'dig') return; stepHunt(R, dt, inp); stepEvents(R, dt); shots(R, dt); bombs(R, dt); if (R.mode !== 'dig') return;
   // удар сердца
   R.beat -= dt; if (R.beat <= 0) heartbeat(R); w.growStep(dt, R.guard); if (R.reg?.length) { const g = R.reg; let c = 0; for (const e of g) if ((e[2] -= dt) > 0) g[c++] = e; else if (hyp(e[0] - R.x, e[1] - R.y) > 2.6 && !R.rope.close(e[0], e[1], 1.8)) regrow(R, e[0], e[1]); g.length = c; }
   if ((R.fT -= dt) <= 0) { R.fT = .11; const i = Math.floor(Math.max(0, R.y) / SH); if ((R.fN = (R.fN || 0) + 1) & 1) w.flow(Math.max(0, i - 1), i + 1); beams(R); if (ty === 2) roots(R); }

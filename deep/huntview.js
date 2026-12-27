@@ -1,4 +1,5 @@
 // «Охота» на экране: оружие на буре, турели, мешки, паутина, снаряды, метки угроз, монеты в счётчик, звук и частицы событий
+import { EVN } from './events.js';
 import { clamp, lerp, ringAt, txt, TAU } from '../lib/core.js';
 import { ORES } from './content.js';
 import { GI, TI } from './arms.js';
@@ -126,6 +127,8 @@ export function huntEvent(G, R, e, x, y, nf) {
     case 'goldgone': ui.hint('Ушла', 'Золотая зарылась в породу', 2000); return true;
     case 'denon': api.sfx('warn', { pitch: .6 }); snd.play('rumble', { gap: 0 }); api.shake(8); return true;
     case 'denwin': api.sfx('win'); api.slow(.3, 700); api.flash('#d8ff9a', .35); api.shake(14); for (let i = 0; i < 3; i++) B.ring(x, y, 120 + i * 80, ['#ffd23a', '#d8ff9a', '#fff'][i], .6 + i * .15, 12); B.text(x, y - 30, '+' + nf(e.v), '#ffd84a', 34, { life: 1.6 }); for (let i = 0; i < 3; i++) flyCoins(G, e.x + (i - 1) * .6, e.y, e.v); ui.hint('Гнездо очищено', e.part ? 'Внутри деталь для оружия' : 'Богатая добыча', 3000); return true;
+    case 'evon': { const c = EVN[e.k].c; api.sfx(e.k === 'raid' || e.k === 'crack' ? 'warn' : 'gem', { pitch: e.k === 'crack' ? .5 : 1 }); api.flash(c, .22); api.shake(e.k === 'crack' ? 16 : 5); if (e.k === 'crack') snd.play('rumble', { gap: 0 }); for (let i = 0; i < 3; i++) B.ring(R.x * U, R.y * U, 90 + i * 90, c, .5 + i * .16, 9); B.burst(R.x * U, R.y * U, 22, { speed: 320, color: [c, '#ffffff'], kind: 'spark', size: 4, life: .6 }); return true; }
+    case 'evoff': if (e.v) { api.sfx('win'); api.flash('#ffd23a', .25); B.text(R.x * U, R.y * U - 60, 'Заказ сдан +' + nf(e.v), '#ffd84a', 28, { life: 1.6 }); for (let i = 0; i < 3; i++) flyCoins(G, R.x + (i - 1) * .7, R.y, e.v); } else if (e.k === 'order') B.text(R.x * U, R.y * U - 52, 'Заказ ушёл', '#ff8a6a', 17, { life: 1.1 }); return true;
     case 'invade': snd.play('rumble', { gap: 0 }); api.sfx('warn', { pitch: .5 }); api.music('boss'); api.shake(12); G.iv = 1; return true;
     case 'ivwin': api.music('deep'); G.iv = 0; api.sfx('win'); api.flash('#ffd23a', .3); B.text(R.x * U, R.y * U - 60, '+' + nf(e.v), '#ffd84a', 34, { life: 1.6 }); for (let i = 0; i < 3; i++) flyCoins(G, R.x + (i - 1) * .7, R.y, e.v); ui.hint('Отбились', `Тварей: ${e.k}, награда +${nf(e.v)}`, 3200); return true;
     // рывок

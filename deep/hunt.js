@@ -3,6 +3,7 @@ import { Q, SH, ORES, FOES, LAYERS, oreV } from './content.js';
 import { GI, TI, armK, synOf } from './arms.js';
 import { strike, spawn, hurt, take, addOre } from './logic.js';
 import { hitGuard } from './guard.js';
+import { initEvents } from './events.js';
 import { onRail, D as RD } from './rope.js';
 import { clamp, damp, lerp, TAU } from '../lib/core.js';
 const hyp = (a, b) => Math.sqrt(a * a + b * b), angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -11,7 +12,7 @@ export function initHunt(R) {
   const s = R.s; Object.assign(R, {
     hunt: !!s.guns?.length, guns: (s.guns || []).map(([id, lv], i) => ({ id, lv, D: GI[id], i, a: -Math.PI / 2, cd: .5 + i * .2, sT: 0, tg: null, on: 0 })), tu: [], tn: s.tn || 0, tk: s.tk || 'gun', turs: s.turs || {},
     bl: [], saws: [], tow: [], webs: [], hs: 0, hT: 0, hv: 0, hb: 0, nk: null, iv: null, den: null, clT: 7, noise: 0, vb: null, kills: {}, gold: 0, parts: 0,
-  }); if (R.hunt && s.goldP && R.rnd() < s.goldP) R.gold = R.start + 35 + R.rnd() * 90;
+  }); initEvents(R); if (R.hunt && s.goldP && R.rnd() < s.goldP) R.gold = R.start + 35 + R.rnd() * 90;
 }
 const tierOf = (R, y = R.y) => R.w.at(Math.max(0, y)).tier;
 export const seen = (R, x, y, m = .35) => { const b = R.vb; return b ? x > b[0] + m && x < b[2] - m && y > b[1] + m && y < b[3] - m : Math.abs(x - R.x) < 4.6 && Math.abs(y - R.y) < 8.5; };
@@ -23,7 +24,7 @@ export const small = e => e.max <= .5 && !e.rar && !e.gold && !e.D.st;
 const PAY = [1.3, 1.1, .78, .75, .6, .68, .42, .27];                    // по видам слоёв: в глубине тварей больше, цена каждой ниже
 export function bounty(R, e, by, T) {
   const s = R.s, D = e.D; if (by === 'self' || by === 'rock' && !R.hunt) { } R.hs = R.hT > 0 ? R.hs + 1 : 1; R.hT = 4; let v = R.unit * (D.p || 1.2) * PAY[R.w.at(Math.max(0, e.y)).ty] * s.loot * (s.trophy || 1) * (e.rar ? 3 : 1); if (e.gold) v = R.unit * s.cap * .8 * (s.trophy || 1); if (by === 'ram') v *= .5;
-  let lure = 0; for (const q of R.tu) if (q.k === 'lure' && (e.lu > 0 || hyp(q.x - e.x, q.y - e.y) < q.D.r * 1.5)) lure = Math.max(lure, q.lv > 5 ? 2.6 : 2); if (e.iv) v *= .6; if (T) v *= T.k === 'glue' ? 2.2 : 2; else if (e.slow > 0 && by !== 'ram' && R.tu.some(q => q.k === 'glue')) v *= 2; v *= (1 + lure) * (T?.syn?.pay || 1) * (e.gold ? 1 : streakK(R));
+  let lure = 0; for (const q of R.tu) if (q.k === 'lure' && (e.lu > 0 || hyp(q.x - e.x, q.y - e.y) < q.D.r * 1.5)) lure = Math.max(lure, q.lv > 5 ? 2.6 : 2); if (e.iv) v *= .6; if (R.evn?.k === 'raid') v *= 3; if (T) v *= T.k === 'glue' ? 2.2 : 2; else if (e.slow > 0 && by !== 'ram' && R.tu.some(q => q.k === 'glue')) v *= 2; v *= (1 + lure) * (T?.syn?.pay || 1) * (e.gold ? 1 : streakK(R));
   let tow = 0; if (by === 'harp' && !D.st && !e.gold && R.tow.length < (R.hk || 3)) { v *= 2.5; tow = 1; R.tow.push({ f: e.f, r: e.r, x: e.x, y: e.y, a: 0 }); } v += (e.stole || 0) * 1.3;
   for (const q of R.tu) if (q.k === 'pick' && q !== T && hyp(q.x - e.x, q.y - e.y) < q.D.r * (q.lv > 3 ? 1.35 : 1)) { q.bag += v * .8; q.n++; R.hv += v * .8; R.ev.push({ t: 'suck', x: e.x, y: e.y, X: q.x, Y: q.y }); break; }
   R.hv += v; R.kills[e.f] = (R.kills[e.f] || 0) + 1; if (R.iv) R.iv.k++; if (T) { T.bag += v; T.n++; T.pop = 1; if (T.syn && !(T.synT > R.t)) { T.synT = R.t + 9; R.ev.push({ t: 'syn', x: T.x, y: T.y, n: T.syn.n, s: T.syn.t }); } } else R.val += v;
@@ -161,7 +162,7 @@ export function stepHunt(R, dt, inp) {
 
 // ---------------------------------------------------------------- рывок: мешки каскадом, давка мелочи, сцепка на обрыве
 export function jerkStart(R, J) {
-  const r = J.r, near = (x, y) => { let b = 1e9, s = 0; for (let i = 0; i < r.n; i += 2) { const d = hyp(r.x[i] - x, r.y[i] - y); if (d < b) { b = d; s = i * RD; } } return s; }; for (const T of R.tu) T.s = near(T.x, T.y); R.tu.sort((a, b) => a.s - b.s); J.tc = 0; J.nk = R.nk ? Math.min(near(R.nk.x, R.nk.y), J.L - 3) : 0; J.lk = 0; R.iv = null; R.webs.forEach(b => b.s = near(b.x, b.y)); for (const e of R.en) if (e.D.st) e.gone = 1;
+  const r = J.r, near = (x, y) => { let b = 1e9, s = 0; for (let i = 0; i < r.n; i += 2) { const d = hyp(r.x[i] - x, r.y[i] - y); if (d < b) { b = d; s = i * RD; } } return s; }; for (const T of R.tu) T.s = near(T.x, T.y); R.tu.sort((a, b) => a.s - b.s); J.tc = 0; J.nk = R.nk ? Math.min(near(R.nk.x, R.nk.y), J.L - 3) : 0; J.lk = 0; R.iv = null; R.evn = null; R.webs.forEach(b => b.s = near(b.x, b.y)); for (const e of R.en) if (e.D.st) e.gone = 1;
   if (R.hunt && !J.slow) for (let s = 14; s < J.L - 16; s += 15 + R.rnd() * 22) { if (R.en.length > 34) break; const q = onRail(r, s, (R.rnd() - .5) * .8); for (let i = 0; i < 2; i++) { const p = onRail(r, s + i * 1.1, (R.rnd() - .5) * .9), e = spawn(R, { x: p.x, y: p.y, f: R.rnd() < .5 ? 'grub' : 'mite' }); e.jk = 1; } if (!q) break; }
 }
 export function jerkHunt(R, dt) {
