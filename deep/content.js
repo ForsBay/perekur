@@ -17,7 +17,7 @@ export const LAYERS = [
 export const LI = Object.fromEntries(LAYERS.map((l, i) => [l.id, i]));
 const HT = t => t < 8 ? LAYERS[t].h : 15 * 1.3 ** (t - 7);
 // глубокие слои стали твёрже; слои, открытые до этой правки, остаются прежними (old)
-const H2 = [1, 3, 6, 8.2, 10.8, 13.8, 17.8, 23], HN = t => t < 8 ? H2[t] : 23 * 1.3 ** (t - 7);
+const H2 = [1, 3, 7.2, 8.8, 10.8, 13.8, 17.8, 23], HN = t => t < 8 ? H2[t] : 23 * 1.3 ** (t - 7);
 export const hardAt = (tier, f, old) => { const H = old ? HT : HN; return H(tier) + (H(tier + 1) * .9 - H(tier)) * f; };     // к низу слоя порода почти как в следующем
 
 // 16 руд: по две на слой. note — ступень, на которой руда отвечает эху
@@ -30,7 +30,7 @@ export const ORES = [
 export const oreV = (t, tier = 0) => ORES[t].v * (tier > 7 ? 1.45 ** (tier - 7) : 1);
 
 // Мастерская: 9 узлов по 12 ступеней. v(k) — значение на ступени k
-const PK = [1, 1, 1, 1.9, 6, 17, 34, 48];                               // во сколько раз ступень дороже ровного роста: первые три дёшевы, с пятой настоящая цена
+const PK = [1, 1, 1.35, 3, 8.5, 22, 43, 60];                               // во сколько раз ступень дороже ровного роста: первые три дёшевы, с пятой настоящая цена
 const P = (base, g) => k => { const p = base * g ** k * PK[Math.min(7, k)]; return p < 100 ? Math.round(p / 5) * 5 : p < 1000 ? Math.round(p / 10) * 10 : +p.toPrecision(3); };
 export const UP = [
   { id: 'drill', name: 'Бур', t: 'Быстрее режет породу', cost: P(150, 2.05), v: k => 1.27 ** k, f: v => '×' + v.toFixed(1).replace('.', ',') },
@@ -103,7 +103,7 @@ export const fmt = n => { const a = Math.abs(n); for (const [d, s] of [[1e12, ' 
 export const foeHp = tier => 2.2 * 1.3 ** tier, foeDmg = tier => 11 * 1.285 ** tier;
 
 // Стражи границ. hp — секунд бурения в слабое место ровным буром
-export const GK = [1, 1.25, 2.1, 1.6, 2.4, 1.15, 2.4, 1.4];                // прочнее прежнего; в уже открытых слоях страж старый
+export const GK = [1, 1.25, 2.9, 1.6, 2.4, 1.15, 2.4, 1.4];                // прочнее прежнего; в уже открытых слоях страж старый
 export const GUARDS = [
   { id: 'mole', name: 'Слепыш', t: 'Ныряет в стены. Бей по светящейся спине', hp: 17, r: 1.7 },
   { id: 'kingcrab', name: 'Дробилка', t: 'Панцирь не взять. Замахнётся и откроет глаз', hp: 100, r: 2 },
