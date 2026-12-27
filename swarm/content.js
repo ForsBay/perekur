@@ -158,7 +158,10 @@ export const SHOW = [
   [5, 'snake', 'hose', 9], [5.45, 'pair', 'gas', 14], [6.15, 'stream', 'screw', 42], [6.75, 'wall', 'helm', 9], [7.35, 'snake', 'hose', 12], [7.7, 'ring', 'jack', 7],
   [8.35, 'link', 'bat', 2], [8.8, 'wall', 'helm', 12], [9.2, 'link', 'bat', 3], [9.6, 'stream', 'screw', 60], [10.1, 'snake', 'hose', 16], [10.5, 'ring', 'pliers', 14], [10.9, 'link', 'bat', 4], [11.3, 'rush', 'cart', 8], [11.6, 'ring', 'helm', 18],
 ];
-export const EVENTS = [[1.9, 'job'], [3.05, 'gold'], [4.9, 'box'], [5.8, 'siren'], [6.4, 'job'], [7.1, 'gold'], [8.95, 'box'], [9.8, 'siren'], [10.3, 'job'], [11, 'gold']];
+// ящики и золотой вор на своих местах, остальное каждую смену в новом порядке (от зерна смены: продолжение и смена дня видят тот же порядок)
+const EVFIX = [[3.05, 'gold'], [4.9, 'box'], [7.1, 'gold'], [8.95, 'box'], [11, 'gold']], EVSLOT = [1.9, 2.5, 5.7, 6.4, 7.6, 9.7, 10.3, 11.5];
+export const SURGE = { over: { n: 'Перегрузка', t: 'Оружие бьёт вдвое чаще', T: 14, c: '#ffd22e', ic: 'power' }, magnet: { n: 'Магнитная буря', t: 'Лом летит к тебе со всего склада', T: 11, c: '#ff7ac8', ic: 'i_magnet' }, crates: { n: 'Груз сорвался', t: 'Ящики падают на всех. Замани врагов под них', T: 13, c: '#ff8a3a', ic: 'gate' } };
+export function eventsOf(R) { const l = R.shuffle(['job', 'job', 'siren', 'over', 'magnet', 'crates', R.pick(['job', 'siren']), R.pick(['over', 'magnet', 'crates'])]); const q = l.findIndex(k => k === 'job' || k === 'over' || k === 'magnet'); [l[0], l[q]] = [l[q], l[0]]; for (let i = 1; i < l.length; i++) if (l[i] === l[i - 1]) { const j = l.findIndex((k, n) => n && k !== l[i] && l[n - 1] !== l[i] && l[n + 1] !== l[i] && k !== l[i - 1] && (l[i + 1] ?? '') !== k); if (j > 0) [l[i], l[j]] = [l[j], l[i]]; } return [...EVFIX, ...EVSLOT.map((t, i) => [t, l[i]])].sort((a, b) => a[0] - b[0]); }
 
 /* ---------- склады ---------- */
 export const MAPS = [
