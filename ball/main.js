@@ -1,5 +1,5 @@
 // «Рикошет»: связывает логику «Залпа», этапы, «Аркаду», вид, звук и экраны
-import { GN, goalKey } from './goals.js';
+import { GN, goalKey, worldOf } from './goals.js';
 import { clamp, damp } from '../lib/core.js';
 import { create, step, fire, recall, swing, arm, use, canUse, costOf, aimAt, trace, pick, rescue, goalLeft, snapshot, restore, maxRow, W, FY, CELL, LAST, FEATURES, ABILS, ABIDS, DAYS, SLOT2, BOSSES } from './volley.js';
 import { Glass, LOOKS } from './glass.js';
@@ -31,7 +31,7 @@ export default {
 function mend(d) {
   const num = (o, k, x = 0) => { if (!Number.isFinite(o[k])) o[k] = x; }, obj = k => { if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = structuredClone(DEF[k]); };
   if (d.v < 3) { if (d.pads || d.skins || d.pad) { d.best = { row: 0, score: 0, wave: +d.best?.wave || 0, ascore: Math.max(+d.best?.score || 0, 0), feat: 0 }; d.sf = {}; d.st = {}; d.ach = {}; d.seen = {}; d.bosses = {}; d.run = null; d.daily = { d: '', s: 0, n: 0 }; d.menuStat = ''; for (const k of ['pad', 'skin', 'pads', 'skins']) delete d[k]; } d.v = 3; }
-  for (const k of ['perm', 'best', 'vk', 'ab', 'stars', 'sf', 'st', 'ach', 'daily', 'look', 'seen', 'bosses']) obj(k); for (const k in d.stars) { const v = Math.round(+d.stars[k]); if (!(+k >= 1 && +k <= 120) || !(v >= 1)) delete d.stars[k]; else d.stars[k] = Math.min(3, v); } for (const k of ['coins', 'gems', 'runs']) num(d, k); for (const k in DEF.best) num(d.best, k); for (const k in d.perm) { num(d.perm, k); if (LAB[k]) d.perm[k] = Math.min(LAB[k].max, Math.max(0, d.perm[k])); }
+  for (const k of ['perm', 'best', 'vk', 'ab', 'stars', 'sf', 'st', 'ach', 'daily', 'look', 'seen', 'bosses']) obj(k); for (const k in d.stars) { const v = Math.round(+d.stars[k]); if (!(+k >= 1 && +k <= STAGES.length) || !(v >= 1)) delete d.stars[k]; else d.stars[k] = Math.min(3, v); } for (const k of ['coins', 'gems', 'runs']) num(d, k); for (const k in DEF.best) num(d.best, k); for (const k in d.perm) { num(d.perm, k); if (LAB[k]) d.perm[k] = Math.min(LAB[k].max, Math.max(0, d.perm[k])); }
   if (!Array.isArray(d.slots) || d.slots.some(k => k && !ABILS[k])) d.slots = DEF.slots.slice(); if (!Array.isArray(d.own)) d.own = ['base']; // забег каждого режима лежит в своей ячейке: этап больше не стирает «Без конца»
   if (d.run?.o && d.run.o.kind !== 'endless') { const k = SLOT[d.run.o.kind]; if (k) d[k] = d[k] || d.run; d.run = null; } for (const k of Object.values(SLOT)) if (!d[k]?.s?.blocks || SLOT[d[k].o?.kind] !== k) d[k] = null; return d;
 }
@@ -45,7 +45,7 @@ class Game {
   }
   save() { this.d.menuStat = this.d.best.row ? 'Ряд ' + this.d.best.row : ''; this.api.put(); }
   slots() { const d = this.d; return d.slots.map((k, i) => k && (i === 0 ? d.vk.ab : d.best.row >= SLOT2) ? { k, l: d.ab[k] || 1 } : null).filter(Boolean); }
-  world(S) { const o = this.o; if (o?.kind === 'stage') return Math.floor((o.id - 1) / 15); if (this.d.look.world >= 0) return this.d.look.world; if (o?.kind === 'daily') return daySeed() % WN; return Math.floor(Math.max(0, S.row - 1) / 15) % WN; }
+  world(S) { const o = this.o; if (o?.kind === 'stage') return worldOf(o.id); if (this.d.look.world >= 0) return this.d.look.world; if (o?.kind === 'daily') return daySeed() % WN; return Math.floor(Math.max(0, S.row - 1) / 15) % WN; }
 
   next() { const s = this.d.stars; for (let i = 1; i <= STAGES.length; i++) if (!s[i]) return i; return STAGES.length + 1; }
 
@@ -65,7 +65,7 @@ class Game {
     if (!this.arc) { try { const { Arcade } = await import('./arcade.js'); this.arc = new Arcade(this); await this.arc.load(); } catch (e) { console.error(e); this.arc = null; this.api.toast('Не загрузилось. Проверь интернет'); return; } } if (go) this.arc.enter(go === 1 ? null : go); else this.arc.lobby();
   }
   again() { const o = this.o; if (o.kind === 'stage') this.stage(o.id); else if (o.kind === 'daily') this.daily(); else this.endless(o.row || 1); }
-  home(first) { this.api.pause(false); this.mode = 'home'; this.over = null; this.s = null; this.audio.st.calm = 1; this.audio.st.boss = 0; this.audio.st.k = .3; this.audio.st.root = 55; this.audio.dark(0); const v = this.view; v.reset(); if (v.flash) v.flash.length = 0; v.outA = 0; v.setWorld(this.d.look.world >= 0 ? this.d.look.world : this.next() <= STAGES.length ? Math.floor((this.next() - 1) / 15) : Math.floor(Math.max(0, this.d.best.row - 1) / 15) % WN, 1); v.oldR = 2; if (!first) v.letters(); this.ui.home(); }
+  home(first) { this.api.pause(false); this.mode = 'home'; this.over = null; this.s = null; this.audio.st.calm = 1; this.audio.st.boss = 0; this.audio.st.k = .3; this.audio.st.root = 55; this.audio.dark(0); const v = this.view; v.reset(); if (v.flash) v.flash.length = 0; v.outA = 0; v.setWorld(this.d.look.world >= 0 ? this.d.look.world : this.next() <= STAGES.length ? worldOf(this.next()) : Math.floor(Math.max(0, this.d.best.row - 1) / 15) % WN, 1); v.oldR = 2; if (!first) v.letters(); this.ui.home(); }
   toMap(id) { this.api.pause(false); this.mode = 'map'; this.s = null; this.over = null; this.view.reset(); this.view.outA = 0; this.audio.st.calm = 1; this.map.open(id); this.ui.map(); }
   keep() { const S = this.s; if (!S || S.over || !this.o || this.bot) return; try { this.d[SLOT[this.o.kind]] = { s: S.snap || snapshot(S), o: this.o, w: S.row, d: this.o.kind === 'daily' ? daySeed() : 0 }; } catch (e) { console.error(e); } }
   leave() { if (this.mode === 'arc') return this.arc.leave(); this.keep(); this.save(); const st = this.o.kind === 'stage'; if (st) this.toMap(this.o.id); else this.home(); }
@@ -128,7 +128,7 @@ class Game {
     const d = this.d, o = this.o, st = d.st, r = { S, win: S.over === 'win', kind: o.kind, coins: S.coins, gems: S.gems, rec: false, t: S.over === 'win' ? 1 : 1.15, o }; if (this.bot) { this.over = { ...r, coins: 0 }; return; } d[SLOT[o.kind]] = null;
     if (o.kind === 'endless') { r.coins += Math.round(S.row * 1.2); r.old = d.best.score; r.rec = S.score > d.best.score && d.best.score > 0; d.best.score = Math.max(d.best.score, S.score); d.best.row = Math.max(d.best.row, S.row); st.row = d.best.row; r.gems += Math.floor(S.row / 25); r.open = ABIDS.filter(k => ABILS[k].open > 0 && !d.ab[k] && d.best.row >= ABILS[k].open); for (const k of r.open) { d.ab[k] = 1; if (!d.slots[1] && d.best.row >= SLOT2) d.slots[1] = k; } }
     if (o.kind === 'daily') { const n = d.daily.n++; r.rec = S.score > d.daily.s && n > 0; d.daily.s = Math.max(d.daily.s, S.score); if (!n) { r.coins += 60; r.gems += 2; st.daily = (st.daily || 0) + 1; } }
-    if (o.kind === 'stage') { const old = d.stars[o.id] || 0, w = Math.floor((o.id - 1) / 15); if (r.win) { r.stars = S.stars; r.coins += old ? 4 : 18 + 5 * w + (S.stage.boss ? 50 + 15 * w : 0); if (r.stars === 3 && old < 3) r.gems += 1; d.stars[o.id] = Math.max(old, r.stars); d.sf[o.id] = 0; } else d.sf[o.id] = (d.sf[o.id] || 0) + 1; st.stars = Object.values(d.stars).reduce((a, b) => a + b, 0); }
+    if (o.kind === 'stage') { const old = d.stars[o.id] || 0, w = worldOf(o.id); if (r.win) { r.stars = S.stars; r.coins += old ? 4 : 18 + 5 * w + (S.stage.boss ? 50 + 15 * w : 0); if (r.stars === 3 && old < 3) r.gems += 1; d.stars[o.id] = Math.max(old, r.stars); d.sf[o.id] = 0; } else d.sf[o.id] = (d.sf[o.id] || 0) + 1; st.stars = Object.values(d.stars).reduce((a, b) => a + b, 0); }
     st.bosses = Object.keys(d.bosses).length; d.coins += r.coins; d.gems += r.gems; this.save(); this.over = r; if (!r.win) this.api.slow(.35, 450);
   }
 

@@ -8,7 +8,7 @@ import { HC, LOOKS, spaced } from './glass.js';
 import { daySeed } from './main.js';
 
 // цель уровня одной строкой: главный экран и карточка
-import { GN, goalKey, iconUrl } from './goals.js';
+import { GN, goalKey, iconUrl, worldOf } from './goals.js';
 export const goalText = L => L.boss ? 'Босс: ' + BOSSES.find(b => b.k === L.boss).n : GN[goalKey(L)][0];
 const DEALI = { double: 'm_double', night: 'm_moon', half: 'm_half', cold: 'm_cold' }, PRZI = { balls: 'm_ballx', coins: 'coin', light: 'light' }, HELPI = { n: ['m_ballx', '+15 шариков'], aim: ['m_sight', 'Дальний прицел'], low: ['m_broom', 'Без нижнего ряда'] };
 export function screens(G) {
@@ -35,7 +35,7 @@ export function screens(G) {
 
     /* ---------- главный ---------- */
     home() {
-      clear('home'); const run = d.run, all = G.stages.length, nx = Math.min(all, G.next()), done = G.next() > all, sr = d.srun?.o.id === nx ? d.srun : null, n = Object.keys(d.stars).length, L = G.stages[nx - 1], w = LOOKS[Math.floor((nx - 1) / 15)], at0 = e => { const b = e.currentTarget.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; };
+      clear('home'); const run = d.run, all = G.stages.length, nx = Math.min(all, G.next()), done = G.next() > all, sr = d.srun?.o.id === nx ? d.srun : null, n = Object.keys(d.stars).length, L = G.stages[nx - 1], w = LOOKS[worldOf(nx)], at0 = e => { const b = e.currentTarget.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; };
       const play = done ? go('.go', 'Карта', 'все уровни пройдены', 'stages', () => G.toMap()) : go('.go', sr ? 'Дальше' : 'Играть', goalText(L), 'play', e => sr ? G.resume(at0(e), 'srun') : (d.sf[nx] || 0) >= 2 ? (G.toMap(nx), U.stage(nx)) : G.stage(nx, '', at0(e)));
       const tile = (i, t, s, on, b) => h('button.gt', { onclick: tap(on) }, im(i), h('b', t), h('small', s), bd(b));
       root.append(h('div.gx', h('div.top', h('button.chip.ib', { onclick: tap(() => api.exit()), 'aria-label': 'Все игры' }, im('m_back')), ...wallet(), h('span.sp'), h('button.chip.ib', { onclick: tap(() => U.settings()), 'aria-label': 'Настройки' }, im('gear'))), h('div.sp'), h('div.rec', done ? h('b', `${n} из ${all}`) : [h('b', 'Этап ' + nx), h('i', w.n)]), play,
@@ -79,11 +79,11 @@ export function screens(G) {
     },
 
     /* ---------- этапы ---------- */
-    map() { clear('map'); const s = Object.values(d.stars).reduce((a, b) => a + b, 0); root.append(h('div.mt', h('button.chip.ib', { onclick: tap(() => G.home()), 'aria-label': 'Назад' }, im('m_back')), h('span.sp'), h('span.chip', im('m_star1'), `${s} из 360`), ...wallet().slice(1))); },
+    map() { clear('map'); const s = Object.values(d.stars).reduce((a, b) => a + b, 0); root.append(h('div.mt', h('button.chip.ib', { onclick: tap(() => G.home()), 'aria-label': 'Назад' }, im('m_back')), h('span.sp'), h('span.chip', im('m_star1'), `${s} из ${G.stages.length * 3}`), ...wallet().slice(1))); },
     stage(id) {
-      const L = G.stages[id - 1], s = d.stars[id] || 0, f = d.sf[id] || 0, w = LOOKS[Math.floor((id - 1) / 15)].n; let help = ''; const sr = (n, t) => h('div.st1' + (s >= n ? '.on' : ''), h('span', Array.from({ length: 3 }, (_, i) => im(i < n ? 'm_star1' : 'm_star0'))), t);
+      const L = G.stages[id - 1], s = d.stars[id] || 0, f = d.sf[id] || 0, w = LOOKS[worldOf(id)].n; let help = ''; const sr = (n, t) => h('div.st1' + (s >= n ? '.on' : ''), h('span', Array.from({ length: 3 }, (_, i) => im(i < n ? 'm_star1' : 'm_star0'))), t);
       const hb = f >= 2 && !s ? h('div.col', h('p.inf', 'Возьми помощь, она бесплатная'), h('div.hp', Object.entries(HELPI).filter(([k]) => !(k === 'low' && L.rows.length < 4)).map(([k, [i, t]]) => h('button', { onclick: e => { snd(); help = help === k ? '' : k; for (const b of e.currentTarget.parentNode.children) b.classList.remove('on'); if (help) e.currentTarget.classList.add('on'); } }, im(i), t)))) : null;
-      sheet(`Этап ${id}`, h('div.col', h('div.goal', h('img', { src: iconUrl(goalKey(L)), alt: '' }), h('div', h('b', L.boss ? BOSSES.find(b => b.k === L.boss).n : GN[goalKey(L)][0]), h('small', L.boss ? BOSSES.find(b => b.k === L.boss).d : [L.t === 'all' ? '' : GN[goalKey(L)][1].toLowerCase(), L.night ? 'в темноте' : '', L.vol > 1 ? `залпов ${L.vol}` : '', `шариков ${L.n}`].filter(Boolean).join(', ')))), h('div.sts', sr(1, 'пройти'), sr(2, spaced(L.stars[1])), sr(3, h('span.tx', spaced(L.stars[2]), L.need ? h('small', NEEDN[L.need]) : null))), hb, go('.go', 'Играть', '', 'play', () => { sh?.kill(); G.stage(id, help); }), f >= 4 && !s ? gl('Дальше с одной звездой', () => { d.stars[id] = 1; d.sf[id] = 0; G.save(); sh?.close(); U.map(); G.map.open(id + 1); }) : null));
+      sheet(`Этап ${id}`, h('div.col', h('div.goal', h('img', { src: iconUrl(goalKey(L)), alt: '' }), h('div', h('b', L.boss ? BOSSES.find(b => b.k === L.boss).n : GN[goalKey(L)][0]), h('small', L.boss ? BOSSES.find(b => b.k === L.boss).d : [L.t === 'all' ? '' : GN[goalKey(L)][1].toLowerCase(), (L.mods || []).includes('storm') ? 'молния после залпа' : '', L.night ? 'в темноте' : '', L.vol > 1 ? `залпов ${L.vol}` : '', `шариков ${L.n}`].filter(Boolean).join(', ')))), h('div.sts', sr(1, 'пройти'), sr(2, spaced(L.stars[1])), sr(3, h('span.tx', spaced(L.stars[2]), L.need ? h('small', NEEDN[L.need]) : null))), hb, go('.go', 'Играть', '', 'play', () => { sh?.kill(); G.stage(id, help); }), f >= 4 && !s ? gl('Дальше с одной звездой', () => { d.stars[id] = 1; d.sf[id] = 0; G.save(); sh?.close(); U.map(); G.map.open(id + 1); }) : null));
     },
 
     /* ---------- мастерская, облики, награды, вызов дня ---------- */
@@ -105,7 +105,7 @@ export function screens(G) {
     /* ---------- спасение и итог ---------- */
     last() { sheet('У самой линии', h('div.col.cen', im('light', '.big'), h('p.inf', 'Три нижних ряда взорвутся, и ты играешь дальше. Один раз за забег'), go('.hot', 'Спастись', '', '', () => { sh?.kill(); G.save1(); }), gl('Закончить', () => { sh?.kill(); G.result(G.s); })), { stay: 1 }); },
     over(r) {
-      clear('over'); const S = r.S, stg = r.kind === 'stage', nx = stg && r.win && r.o.id < 120, arc = r.kind === 'arcade', n = h('div.sc', '0'), tb = h('div.tb.lg', h('i', { style: { width: '0%' } })), stars = stg && r.win ? h('div.s3', [1, 2, 3].map(i => { const e = im('m_star0'); e.dataset.i = i; return e; })) : null, why = { vase: 'Ваза разбилась', vol: 'Залпы кончились', line: 'Дошло до линии' }[S.why];
+      clear('over'); const S = r.S, stg = r.kind === 'stage', nx = stg && r.win && r.o.id < G.stages.length, arc = r.kind === 'arcade', n = h('div.sc', '0'), tb = h('div.tb.lg', h('i', { style: { width: '0%' } })), stars = stg && r.win ? h('div.s3', [1, 2, 3].map(i => { const e = im('m_star0'); e.dataset.i = i; return e; })) : null, why = { vase: 'Ваза разбилась', vol: 'Залпы кончились', line: 'Дошло до линии' }[S.why];
       const title = r.win ? 'Этап пройден' : stg ? why || 'Не вышло' : arc ? 'Волна ' + S.wave : 'Ряд ' + S.row, rec = h('div.nr', r.rec ? 'Новый рекорд' : !stg && !arc && d.best.score > S.score ? `Рекорд ${spaced(d.best.score)}` : ''), again = () => { G.view.outA = 0; arc ? G.arc.again() : G.again(); };
       root.append(h('div.ov', { style: 'pointer-events:auto' }, h('div.sp'), h('h1', title), stars, n, tb, rec, h('div.row.cen', stg && !r.win && G.goalOf(S).n ? h('span.chip', h('img', { src: iconUrl(G.goalOf(S).k), alt: '' }), 'осталось ' + G.goalOf(S).n) : null, h('span.chip', im('coin'), '+' + fmt(r.coins)), r.gems ? h('span.chip', im('light'), '+' + r.gems) : null), (r.open || []).slice(0, 2).map(k => h('div.it.nw', h('div.fk.ro', im('a_' + k, '.fi')), h('div.t', h('b', 'Новое умение: ' + ABILS[k].n), h('p', ABILS[k].d[0])))), (r.news || []).map(([i, t, p]) => h('div.it.nw', h('div.fk.ro', h('img.fi', { src: i, alt: '' })), h('div.t', h('b', t), h('p', p)))), h('div.sp'),
         nx ? go('.go', 'Дальше', 'этап ' + (r.o.id + 1), 'play', () => { G.toMap(r.o.id + 1); U.stage(r.o.id + 1); }) : go('.go', 'Ещё раз', stg && (d.sf[r.o.id] || 0) >= 2 ? 'с помощью' : '', 'play', () => { if (stg && (d.sf[r.o.id] || 0) >= 2) { G.toMap(r.o.id); U.stage(r.o.id); } else again(); }), gl(stg ? 'К карте' : 'Домой', () => stg ? G.toMap(r.o.id) : G.home())));

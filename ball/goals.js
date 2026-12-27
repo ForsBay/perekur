@@ -3,9 +3,14 @@ const TAU = Math.PI * 2;
 export const GN = {
   all: ['Разбей всё', 'Осталось блоков'], gold: ['Разбей золотые', 'Остальные можно не трогать'], birds: ['Выпусти птиц', 'Разбей клетки'], keys: ['Открой сейфы', 'Разбей ключ, потом сейф'], bombs: ['Взорви все бомбы', 'Доберись до каждой'],
   fire: ['Потуши пожар', 'Огонь расползается после залпа'], cargo: ['Опусти корону', 'Выбей всё, что под ней'], hole: ['Забей в лунку', 'Лунка переезжает после залпа'], feed: ['Накорми чудище', 'Закидывай шарики в рот'], hold: ['Продержись', 'Не дай блокам дойти до линии'],
+  volt: ['Разряди тучи', 'Разбей блоки с молнией'], stars: ['Погаси созвездие', 'Удар по одной звезде бьёт все'],
   spark: ['Освободи шарик', 'Он заперт внутри'], lamps: ['Зажги все лампы', 'За один залп'], vase: ['Не разбей вазу', 'Разбей всё остальное'], one: ['Один залп', 'Второго не будет'], tide: ['Обгони прилив', 'Блоки едут сами'], boss: ['Босс', 'Сбивай его заряд'],
 };
 export const goalKey = (L, g) => g && g !== 'all' ? g : g === 'all' && L.goal && L.goal !== 'all' ? 'all' : L.boss ? 'boss' : L.t && L.t !== 'dark' && GN[L.t] ? L.t : 'all';
+
+// миры: восемь по 15 этапов, дальше по 50
+export const WS = [1, 16, 31, 46, 61, 76, 91, 106, 121, 171], WE = [15, 30, 45, 60, 75, 90, 105, 120, 170, 220];
+export const worldOf = id => id <= 120 ? Math.max(0, Math.floor((id - 1) / 15)) : id <= 170 ? 8 : 9;
 
 const lin = (G, y0, y1, ...c) => { const q = G.createLinearGradient(0, y0, 0, y1); c.forEach((k, i) => q.addColorStop(i / (c.length - 1), k)); return q; };
 const rr = (G, x, y, w, h, r) => { G.beginPath(); G.roundRect(x, y, w, h, r); };
@@ -35,11 +40,14 @@ export function monster(G, s, o = .5, d = 0) {
   for (const x of [-9, 9]) { G.fillStyle = '#fff'; G.beginPath(); G.arc(x, -9, 7, 0, TAU); G.lineWidth = 2; G.stroke(); G.fill(); G.fillStyle = '#1a0630'; G.beginPath(); G.arc(x + d * 2.6, -7.4, 3.3, 0, TAU); G.fill(); G.fillStyle = '#fff'; G.beginPath(); G.arc(x + d * 2.6 - 1.2, -8.8, 1.2, 0, TAU); G.fill(); } G.restore();
 }
 export function star(G, r, c = '#fff', e = '#7a3a00') { G.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .46 : r; G[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } G.closePath(); G.lineJoin = 'round'; G.strokeStyle = e; G.lineWidth = r * .42; G.stroke(); G.fillStyle = c; G.fill(); }
+export function volt(G, s) { G.save(); G.scale(s, s); G.beginPath(); for (const [x, y] of [[4, -20], [-11, 2], [-2, 2], [-6, 20], [12, -4], [2, -4], [9, -20]]) G.lineTo(x, y); G.closePath(); G.lineJoin = 'round'; G.strokeStyle = '#3a2a00'; G.lineWidth = 5; G.stroke(); G.fillStyle = lin(G, -20, 20, '#ffffff', '#ffe95a', '#ffb52e'); G.fill(); G.restore(); }
 function block(G, c0, c1) { rr(G, -18, -18, 36, 36, 9); G.fillStyle = lin(G, -18, 18, c0, c1); G.fill(); G.strokeStyle = 'rgba(255,255,255,.75)'; G.lineWidth = 2.4; G.stroke(); G.fillStyle = 'rgba(255,255,255,.5)'; rr(G, -13, -14, 26, 6, 3); G.fill(); }
 export function cage(G, f = 0) { rr(G, -23, -23, 46, 46, 12); G.fillStyle = 'rgba(10,6,40,.62)'; G.fill(); G.save(); G.translate(0, -4); bird(G, .92, f); G.restore(); G.strokeStyle = lin(G, -24, 24, '#ffffff', '#ffd76a', '#b8741a'); G.lineWidth = 3.4; G.stroke(); G.lineWidth = 2.4; for (const x of [-12, 0, 12]) { G.beginPath(); G.moveTo(x, -22); G.lineTo(x, 22); G.stroke(); } rr(G, -23, -23, 46, 46, 12); G.lineWidth = 4; G.stroke(); }
 // значок цели, вписан в круг радиусом 24
 export function icon(G, k) {
   if (k === 'cargo') { G.translate(0, 3); return crown(G, .92); } if (k === 'birds') { G.translate(1, 1); return bird(G, 1.18, .8); } if (k === 'fire') { G.translate(0, 9); return flame(G, .98, .1); } if (k === 'hole') return hole(G, .98, .1); if (k === 'feed') { G.translate(0, 3); return monster(G, .8, .9); }
+  if (k === 'volt') return volt(G, 1.12);
+  if (k === 'stars') { G.strokeStyle = 'rgba(200,220,255,.9)'; G.lineWidth = 2.6; G.beginPath(); G.moveTo(-13, 9); G.lineTo(-2, -12); G.lineTo(14, 6); G.stroke(); for (const [x, y, r] of [[-13, 9, 8.5], [-2, -12, 10], [14, 6, 7.5]]) { G.save(); G.translate(x, y); star(G, r, '#fff6c8', '#5a2a90'); G.restore(); } return; }
   if (k === 'gold') { block(G, '#fff3a0', '#ff9d1a'); return star(G, 10); }
   if (k === 'bombs') { G.fillStyle = lin(G, -12, 20, '#7a86ff', '#1a1550'); G.beginPath(); G.arc(-2, 4, 16, 0, TAU); G.fill(); G.strokeStyle = 'rgba(255,255,255,.8)'; G.lineWidth = 2.2; G.stroke(); G.strokeStyle = '#ffd9a0'; G.lineWidth = 3.4; G.lineCap = 'round'; G.beginPath(); G.moveTo(8, -9); G.quadraticCurveTo(12, -20, 18, -15); G.stroke(); G.save(); G.translate(18, -14); star(G, 6, '#fff6b0', '#ff6a1e'); G.restore(); G.fillStyle = 'rgba(255,255,255,.7)'; G.beginPath(); G.ellipse(-8, -2, 4, 6, .6, 0, TAU); G.fill(); return; }
   if (k === 'keys') { G.save(); G.rotate(-.7); G.strokeStyle = '#5a2600'; G.lineWidth = 11; G.lineCap = 'round'; const p = () => { G.beginPath(); G.arc(-10, 0, 8, 0, TAU); G.moveTo(-2, 0); G.lineTo(20, 0); G.moveTo(19, 0); G.lineTo(19, 8); G.moveTo(11, 0); G.lineTo(11, 7); G.stroke(); }; p(); G.strokeStyle = lin(G, -10, 10, '#fff3a0', '#ffa51e'); G.lineWidth = 6; p(); G.restore(); return; }
