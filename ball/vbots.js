@@ -1,13 +1,13 @@
 // Боты «Залпа»: живой фон главного экрана, проверка баланса и сложности этапов.
 import { clamp } from '../lib/core.js';
-import { CELL, W, LAST, FY, MINA, HEAT, hpAt, UPS, ABILS, ray, rnd, fire, swing, use, canUse, pick, maxRow, KINDS } from './volley.js';
+import { CELL, W, LAST, FY, MINA, HEAT, hpAt, UPS, ABILS, ray, rnd, fire, swing, use, canUse, pick, maxRow, KINDS, isAim } from './volley.js';
 
-const solid = b => b.k === 'iron' || b.k === 'lamp' || b.k === 'lock' && b.act, shut = (b, nx, ny) => b.side === 0 ? ny > .6 : b.side === 1 ? nx < -.6 : b.side === 2 ? ny < -.6 : b.side === 3 ? nx > .6 : false;
+const solid = b => b.k === 'iron' || b.k === 'lamp' || b.k === 'cargo' || b.k === 'lock' && b.act, shut = (b, nx, ny) => b.side === 0 ? ny > .6 : b.side === 1 ? nx < -.6 : b.side === 2 ? ny < -.6 : b.side === 3 ? nx > .6 : false;
 // сколько пользы принесёт поток искр силой pow, вылетевший из точки: свет, снятый с блоков, с весом за близость к линии
 export function value(S, x, y, dx, dy, pow, H0, deep, heat = 0) {
-  let v = 0; const left = new Map(), got = new Set(), hot = !!S.open.heat, wh = S.wind * 45; for (let g = 0; g < deep; g++) {
+  let v = 0; const E = S.eater && (S.goal === 'hole' || S.goal === 'feed') ? S.eater : null, CC = S.goal === 'cargo' ? S.blocks.filter(b => b.k === 'cargo') : null, left = new Map(), got = new Set(), hot = !!S.open.heat, wh = S.wind * 45; for (let g = 0; g < deep; g++) {
     const h = ray(S, x, y, dx, dy, 2000, left); for (const p of S.picks) { if (got.has(p) || p.used === 2) continue; const t = clamp(((p.x - x) * dx + (p.y - y) * dy) / Math.max(1, h.d)) * h.d, q = Math.hypot(x + dx * t - p.x, y + dy * t - p.y); if (q < 24) { got.add(p); v += p.k === 'plus' ? 1.1 : p.k === 'coin' ? .1 : .9; } }
-    x += dx * h.d; y += dy * h.d; if (h.w === 3) break; const b = h.b; if (b) { if (b.k === 'vase') v -= 30; else if (b.k === 'lamp') { if (!left.has(b.id)) { left.set(b.id, 1); v += 1.5; } } else if (!solid(b) && !shut(b, h.nx, h.ny)) { const id = b.g || b.id, was = left.has(id) ? left.get(id) : b.hp, d = Math.min(was, pow * .8 * HEAT[heat]), m = b.r + b.h - 1; left.set(id, was - d); v += d / H0 * (1 + (m >= 8 ? 3 : m >= 6 ? 1 : 0) + (m - 1) * .08) + (was - d <= 0 ? .35 : 0) + (b.k === 'key' || b.k === 'spark' || b.boss ? d / H0 * .8 : 0); } heat = Math.max(0, heat - 1); } else if (hot) heat = Math.min(3, heat + 1);
+    if (E && !left.has('E')) { const t = clamp(((E.x - x) * dx + (E.y - y) * dy) / Math.max(1, h.d)) * h.d; if (Math.hypot(x + dx * t - E.x, y + dy * t - E.y) < 28) { v += 9 / (1 + g * .12); break; } } x += dx * h.d; y += dy * h.d; if (h.w === 3) break; const b = h.b; if (b) { if (b.k === 'vase') v -= 30; else if (b.k === 'lamp') { if (!left.has(b.id)) { left.set(b.id, 1); v += 1.5; } } else if (!solid(b) && !shut(b, h.nx, h.ny)) { const id = b.g || b.id, was = left.has(id) ? left.get(id) : b.hp, d = Math.min(was, pow * .8 * HEAT[heat]), m = b.r + b.h - 1; left.set(id, was - d); v += d / H0 * (1 + (m >= 8 ? 3 : m >= 6 ? 1 : 0) + (m - 1) * .08) + (was - d <= 0 ? .35 : 0) + (b.k === 'key' || b.k === 'spark' || b.boss || isAim(S, b) ? d / H0 * (isAim(S, b) ? 2.4 : .8) : 0) + (CC && CC.some(c => c.c === b.c && c.r < b.r) ? d / H0 * 2 : 0); } heat = Math.max(0, heat - 1); } else if (hot) heat = Math.min(3, heat + 1);
     const nx = h.nx, ny = h.ny, k = 2 * (dx * nx + dy * ny); dx -= k * nx; dy -= k * ny; if (Math.abs(dy) < .05) { dy = Math.sign(dy || 1) * .05; } x += nx * 1e-3; y += ny * 1e-3;
   } return v;
 }

@@ -20,7 +20,7 @@ export const BLOCKS = {
   // дальше приходят только усложнениями
   lid: { n: 'Крышка', hp: .8 }, grow: { n: 'Кристалл', hp: .8 }, ghost: { n: 'Призрак', hp: .8 }, doll: { n: 'Матрёшка', hp: .7 }, lock: { n: 'Замок', hp: 1.1 }, key: { n: 'Ключ', hp: .8 },
   // только в этапах
-  iron: { n: 'Железо', hp: 1 }, vase: { n: 'Ваза', hp: 1 }, lamp: { n: 'Лампа', hp: 1 }, spark: { n: 'Шарик в клетке', hp: 1 },
+  iron: { n: 'Железо', hp: 1 }, vase: { n: 'Ваза', hp: 1 }, lamp: { n: 'Лампа', hp: 1 }, spark: { n: 'Шарик в клетке', hp: 1 }, gold: { n: 'Золотой блок', hp: 1 }, cage: { n: 'Клетка', hp: 1 }, fire: { n: 'Огонь', hp: .7 }, cargo: { n: 'Корона', hp: 1 },
 };
 export const PICKS = {
   plus: { n: '+1 шарик', from: 1, w: 0 }, coin: { n: 'Монета', from: 2, w: 12 }, row: { n: 'Лазер строки', from: 2, w: 20 }, col: { n: 'Лазер столбца', from: 4, w: 20 }, fan: { n: 'Веер', from: 7, w: 14 }, split: { n: 'Раздвоение', from: 10, w: 10 }, cross: { n: 'Крест', from: 13, w: 11 }, dbl: { n: 'Очки ×2', from: 17, w: 9 },

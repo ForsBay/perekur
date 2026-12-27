@@ -8,7 +8,15 @@ const target = (S, k) => { const t = k[0], n = k.slice(2), l = t === 'b' ? S.blo
 export function juice(G, S, e) {
   const v = G.view, a = G.audio, api = G.api; switch (e.t) {
     case 'hit': { const b = byId(S, e.id); if (b) { b._f = 1; b._sq = 1; if (e.src === 'ball' && v.bits.length < 240) v.hit(b.hue < 0 ? { hue: 0 } : b, e.x, e.y, e.heat); if (b.mates) for (const m of b.mates) m._f = .8; } if (e.src === 'ball') a.hit(b?.k || 'cube', e.heat, false); break; }
-    case 'die': v.die({ x: e.x, y: e.y, hue: Math.max(0, e.hue), sz: e.w }, e.score, e.n); a.hit(e.k, 2, true); a.glass(e.n, e.w > 1); if (e.w > 1) { v.shake(14); api.hitstop(90); api.haptic('heavy'); } else if (e.n % 3 === 1) api.haptic('light'); G.d.st.kill = (G.d.st.kill || 0) + 1; break;
+    case 'die': if (e.k === 'cage') { (v.birds ||= []).push({ x: e.x, y: e.y, t: 0, v: e.x < W / 2 ? 1 : -1 }); v.word(e.x, e.y, 'Свободна', '#fff0b0', 17); a.up(7); } else if (e.k === 'fire') v.spark(e.x, e.y, 0, 12); v.die({ x: e.x, y: e.y, hue: Math.max(0, e.hue), sz: e.w }, e.score, e.n); a.hit(e.k, 2, true); a.glass(e.n, e.w > 1); if (e.w > 1) { v.shake(14); api.hitstop(90); api.haptic('heavy'); } else if (e.n % 3 === 1) api.haptic('light'); G.d.st.kill = (G.d.st.kill || 0) + 1; break;
+    case 'eat': { const E = S.eater; if (E) E._t = 1; v.spark(e.x, e.y, e.k === 'hole' ? 1 : 7, 4); if (e.n % 5 === 0 || e.n >= e.m) v.word(e.x, e.y + 34, e.n + ' из ' + e.m, '#fff0b0', 20); a.up(Math.min(12, 2 + e.n / e.m * 9)); if (e.n % 3 === 1) api.haptic('light'); break; }
+    case 'drop': a.thud(); v.shake(3 + e.n * 2); v.spark(e.x, e.y + 20, 3, 10); api.haptic('medium'); break; case 'crown': v.word(e.x, e.y, 'Корона спасена', '#ffd95a', 24); v.confetti(); a.up(12); v.shake(10); break;
+    case 'ignite': v.spark(e.x, e.y, 4, 14); v.bolt(e.x0, e.y0, e.x, e.y); { const b = byId(S, e.id); if (b) { b._f = 1; b._h = 1; } } a.warn(); break; case 'goal': v.say('ЕСТЬ', '', '#a6f02c', .9); a.up(12); api.haptic('success'); break;
+    case 'strong': v.word(e.x, e.y - 60, 'сила +' + e.total + '%', '#ffd95a', 20); v.cntP = 1; a.up(3); break;
+    case 'phase': v.say(e.n > 1 ? 'ЯРОСТЬ' : 'БОСС ЗЛИТСЯ', 'зовёт подмогу', '#ff5548', .85); v.rings.push({ x: e.x, y: e.y, r: 20, R: 190, t: 0, life: .6, j: 5 }); v.shake(16); a.boom(120); api.hitstop(80); api.haptic('heavy'); break;
+    case 'charge': if (!v._chg) { v._chg = 1; v.say('ЗАРЯД', `набей ${e.n} ударов по боссу`, '#ff5548', .8); } v.rings.push({ x: e.x, y: e.y, r: 90, R: 30, t: 0, life: .5, j: 5 }); a.warn(); break;
+    case 'sorv': v.say('ЗАРЯД СОРВАН', 'шкала умений пополнена', '#a6f02c', .85); v.rings.push({ x: e.x, y: e.y, r: 20, R: 160, t: 0, life: .5, j: 2 }); v.spark(e.x, e.y, 2, 24); v.shake(12); a.boom(100); a.up(10); api.hitstop(70); api.haptic('success'); break;
+    case 'attack': v.say('УДАР БОССА', 'блоки ближе на ряд', '#ff5548', .9); v.rings.push({ x: e.x, y: e.y, r: 20, R: 260, t: 0, life: .7, j: 5 }); v.shake(20); a.boom(150); api.haptic('error'); break;
     case 'wall': v.wall(e.x, e.ny > 0 ? 0 : e.y, e.heat); if (e.heat === 3) a.zing(); break;
     case 'shot': a.shot(0); v.kick = 1; break; case 'volley': api.haptic('light'); break;
     case 'floor': v.wall(e.x, FY + 6, e.heat); break; case 'clang': a.clang(0); v.spark(e.x, e.y, 9, 3); break;

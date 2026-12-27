@@ -1,4 +1,5 @@
 // «Рикошет»: связывает логику «Залпа», этапы, «Аркаду», вид, звук и экраны
+import { GN, goalKey } from './goals.js';
 import { clamp, damp } from '../lib/core.js';
 import { create, step, fire, recall, swing, arm, use, canUse, costOf, aimAt, trace, pick, rescue, goalLeft, snapshot, restore, maxRow, W, FY, CELL, LAST, FEATURES, ABILS, ABIDS, DAYS, SLOT2, BOSSES } from './volley.js';
 import { Glass, LOOKS } from './glass.js';
@@ -49,7 +50,7 @@ class Game {
   next() { const s = this.d.stars; for (let i = 1; i <= STAGES.length; i++) if (!s[i]) return i; return STAGES.length + 1; }
 
   /* ---------- запуск ---------- */
-  begin(S, o, fromHome) {
+  begin(S, o, fromHome) { const top = !!S.eater; if (!!this.view.open !== top) { this.view.open = top; if (this.view.w) this.resize(this.view.w, this.view.h); }
     this.s = S; this.o = o; this.over = null; this.ptr = null; this.ang = null; this.tr = null; this.bot = null; this.rec = 0; this.playT = 0; this.view.outA = 0; this.busyT = 0; this.audio.st.calm = 0; this.audio.st.k = .2; this.audio.st.boss = 0; this.audio.dark(0); const wd = this.world(S); this.audio.st.root = ROOTS[wd];
     if (fromHome && !this.calmMotion && this.view.lt) { this.mode = 'enter'; this.ui.bye(); const r = fromHome; this.view.shootFrom(r.x, r.y); this.enterW = wd; } else { this.view.reset(); this.view.world = -1; this.view.setWorld(wd); this.view.bornT = 0; this.play(); }
   }
@@ -59,7 +60,7 @@ class Game {
   endless(row = 1, from) { const d = this.d; d.runs++; d.run = null; this.begin(create({ seed: Date.now() >>> 0, perm: d.perm, row, known: d.vk, slots: this.slots() }), { kind: 'endless', row }, from); }
   resume(from, k = 'run') { const r = this.d[k]; if (!r) return; try { const S = restore(r.s, r.o.id ? STAGES[r.o.id - 1] : null, r.o.rule != null ? DAYS[r.o.rule] : null); this.begin(S, r.o, from); } catch (e) { console.error(e); this.d[k] = null; this.save(); this.home(); } }
   daily() { const i = daySeed() % DAYS.length, d = this.d; d.drun = null; if (d.daily.d !== daySeed()) d.daily = { d: daySeed(), s: 0, n: 0 }; this.begin(create({ seed: daySeed() * 7919, rule: DAYS[i], known: d.vk, slots: [{ k: 'hammer', l: 1 }] }), { kind: 'daily', rule: i }); }
-  stage(id, help = '', from) { const L = STAGES[id - 1], d = this.d; if (!L) return; d.srun = null; this.begin(create({ seed: id * 31 + 7, stage: L, perm: { power: d.perm.power, luck: d.perm.luck }, known: d.vk, help, slots: this.slots() }), { kind: 'stage', id, help }, from); this.view.says.length = 0; this.view.say(L.n2 || 'Уровень ' + id, L.hint || '', '#fff', .8); }
+  stage(id, help = '', from) { const L = STAGES[id - 1], d = this.d; if (!L) return; d.srun = null; this.begin(create({ seed: id * 31 + 7, stage: L, perm: { power: d.perm.power, luck: d.perm.luck }, known: d.vk, help, slots: this.slots() }), { kind: 'stage', id, help }, from); this.view.says.length = 0; this.view.say(L.n2 || 'Этап ' + id, L.hint || '', '#fff', .8); }
   async arcade(go) {
     if (!this.arc) { try { const { Arcade } = await import('./arcade.js'); this.arc = new Arcade(this); await this.arc.load(); } catch (e) { console.error(e); this.arc = null; this.api.toast('Не загрузилось. Проверь интернет'); return; } } if (go) this.arc.enter(go === 1 ? null : go); else this.arc.lobby();
   }
@@ -137,12 +138,13 @@ class Game {
     const o = this.o; if (o.kind === 'stage') { const s = S.stage.stars, m = s[2] * 1.12; return { label: 'Этап', value: o.id, fill: S.score / m, marks: [[s[1] / m, S.score >= s[1] ? 1 : 0], [s[2] / m, S.score >= s[2] ? 1 : 0]] }; }
     const b = Math.max(3000, o.kind === 'daily' ? this.d.daily.s : this.d.best.score), q = S.score / b, over = q >= 1; return { label: 'Ряд', value: S.row, fill: over ? .74 + .24 * (1 - Math.exp(1 - q)) : q * .74, marks: [[.74, over ? 1 : 0]] };
   }
-  note(S) { if (S.bet) return S.bet.text + (S.bet.goal > 1 ? `: ${Math.min(S.bet.n, S.bet.goal)}/${S.bet.goal}` : '') + `, ещё ${S.bet.left}`; if (S.deal) return `${S.deal.n}, ещё ${Math.max(1, S.deal.end - S.row)}`; if (S.stage) { const n = goalLeft(S), g = S.goal, v = S.stage.vol ? `Залпов: ${S.left}` : ''; return [{ lamps: `Ламп: ${n}`, spark: 'Освободи шарик', boss: '', vase: 'Не разбей вазу' }[g] ?? '', v].filter(Boolean).join(', '); } return ''; }
+  goalOf(S) { if (!S.stage) return null; const k = goalKey(S.stage, S.goal); let n = goalLeft(S); if (S.goal === 'boss') { const b = S.blocks.find(b => b.boss); n = b ? Math.max(1, Math.ceil(b.hp / b.max * 100)) + '%' : 0; } else if (k === 'one') n = S.left > 0 ? 1 : n; return { k, n, t: GN[k][0] }; }
+  note(S) { if (S.bet) return S.bet.text + (S.bet.goal > 1 ? `: ${Math.min(S.bet.n, S.bet.goal)}/${S.bet.goal}` : '') + `, ещё ${S.bet.left}`; if (S.deal) return `${S.deal.n}, ещё ${Math.max(1, S.deal.end - S.row)}`; if (S.stage) { const n = goalLeft(S), g = S.goal, v = S.stage.vol ? `Залпов: ${S.left}` : ''; return [g === 'boss' ? '' : g === 'hold' ? `Продержись: ${n}` : g === 'all' && S.stage.t !== 'vase' ? '' : GN[goalKey(S.stage, g)][0], v].filter(Boolean).join(', '); } return ''; }
   draw(g, w, h, dt) { this.frame(g, w, h, dt); this.ui.paint(dt); }
   frame(g, w, h, dt) {
     const v = this.view; v.q = this.api.quality; if (this.mode === 'arc') return this.arc.draw(g, w, h, dt); if (this.mode === 'map') return this.map.draw(g, w, h, dt); if (this.mode === 'home') { v.home(g, dt, this.homeBox()); return; } if (this.mode === 'enter') { if (v.enter(g, dt, this.homeBox())) this.land(); return; }
     const S = this.s; let hand = null; if (!S) return; if (S.phase === 'aim' && this.ang != null && this.live && !S.armed) { if (!this.tr || this.tr.a !== this.ang || this.tr.v !== S.vol || this.tr.x !== S.xray) { this.tr = trace(S, this.ang); this.tr.a = this.ang; this.tr.v = S.vol; this.tr.x = S.xray; } } else if (!this.d.seen.aim && S.phase === 'aim' && this.live && this.o.kind !== 'daily') { const a = Math.PI / 2 + .62 * Math.sin(this.playT * 1.5 - 1.2), u = clamp(this.playT * 1.4 - .8); if (u > 0) { this.tr = trace(S, a); hand = [S.x + Math.cos(a) * 190, FY - Math.sin(a) * 190, u]; } } else this.tr = null; if (S.phase === 'fly' && S.open.swing && !this.d.seen.swing && !S.swung && S.vt > .7 && this.o.kind !== 'stage' | 0) { const u = S.vt * .9 % 1; hand = [90 + 210 * u, 400 - 190 * u, Math.sin(u * 3.14)]; } if (S.swung) this.d.seen.swing = 1;
-    const m = this.meter(S), A1 = S.armed ? { ...(this.pt || { r: -1 }), k: S.armed, aim: ABILS[S.armed].aim } : null, box = v.land ? [-120, 80] : [this.view.W * .5, (v.hu.y + v.hu.h - 5 - v.fy0) / v.s]; v.draw(g, S, dt, { ...m, trace: this.tr, fine: this.ptr?.fine && this.ang != null, hand, arm: A1, tube: box, note: this.note(S), touch: this.ptr && S.phase === 'aim' && S.night > 0 ? v.toWorld(this.ptr.x, this.ptr.y) : null }); v.buttons(g, dt, this.ui.bar(S), !this.over);
+    const m = this.meter(S), A1 = S.armed ? { ...(this.pt || { r: -1 }), k: S.armed, aim: ABILS[S.armed].aim } : null, box = v.land ? [-120, 80] : [this.view.W * .5, (v.hu.y + v.hu.h - 5 - v.fy0) / v.s]; v.draw(g, S, dt, { ...m, goal: this.goalOf(S), trace: this.tr, fine: this.ptr?.fine && this.ang != null, hand, arm: A1, tube: box, note: this.note(S), touch: this.ptr && S.phase === 'aim' && S.night > 0 ? v.toWorld(this.ptr.x, this.ptr.y) : null }); v.buttons(g, dt, this.ui.bar(S), !this.over);
   }
   // фоны: высокие для телефона (w), широкие для монитора (p). Повернули или растянули окно — подгружаем другой набор
   loadBg(from = 0) { const k = A.bk = bgk(); for (let i = from; i < WN; i++) setTimeout(() => A.bk === k && img(`ball/${k}${i}.webp`).then(m => { if (A.bk !== k) return; A.bgs[i] = m; if (this.view.world === i) this.view.stat = null; }), (i === this.view.world ? 0 : 200) + i * 120); }
