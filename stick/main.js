@@ -3,20 +3,21 @@ import * as C from '../lib/core.js';
 import { GL, vec } from './gl.js';
 import { Fight } from './fight.js';
 import { F, THEMES, U } from './content.js';
-import { TEAM, pose, flesh, gear, weapon, horse, cape, P } from './body.js';
+import { TEAM, pose, P } from './body.js';
+import { body, steed, loadParts, PAL } from './model.js';
 import { makeUi } from './ui.js';
 import * as M from './meta.js';
 import { css } from './hud.js';
 export default {
   css: { '--bg': '#101522', '--panel': '#18223c', '--panel2': '#22304f', '--a': '#ffe08a', '--a2': '#f5a92c' }, music: 'war',
-  async load(api) { this.S = M.fix(await api.load(M.DEF())); },
+  async load(api) { this.parts = await loadParts(); this.S = M.fix(await api.load(M.DEF())); },
   async start(api) {
-    const cv = C.h('canvas', { id: 'gl3', style: 'position:absolute;inset:0;width:100%;height:100%;display:block' }), S = this.S; api.canvas.before(cv); api.canvas.style.opacity = 0; const G = { api, C, S, PC: matchMedia('(pointer:fine)').matches }; try { G.gl = new GL(cv, F); } catch (e) { cv.remove(); api.canvas.style.opacity = ''; throw e; }
+    const cv = C.h('canvas', { id: 'gl3', style: 'position:absolute;inset:0;width:100%;height:100%;display:block' }), S = this.S, src = this.parts; api.canvas.before(cv); api.canvas.style.opacity = 0; const G = { api, C, S, PC: matchMedia('(pointer:fine)').matches }; try { G.gl = new GL(cv, F, this.parts, PAL); } catch (e) { cv.remove(); api.canvas.style.opacity = ''; throw e; }
     // телефон может выгрузить видеопамять, пока приложение свёрнуто: собираем всё заново, бой не теряется
-    cv.addEventListener('webglcontextrestored', () => { if (G.off) return; try { Object.assign(G.gl, new GL(cv, F), { lost: false }); const f = G.fight; G.gl.scene(f ? f.T : THEMES.meadow, f ? f.L : 110, Math.random); } catch (e) { console.error(e); } });
+    cv.addEventListener('webglcontextrestored', () => { if (G.off) return; try { Object.assign(G.gl, new GL(cv, F, src, PAL), { lost: false, old: null, vGr: null, vGs: null }); const f = G.fight; G.gl.scene(f ? f.T : THEMES.meadow, f ? f.L : 110, Math.random); } catch (e) { console.error(e); } });
     const g = G.gl, pics = new Map(); g.scene(THEMES.meadow, 110, Math.random);
     // портрет бойца для кнопок рисует сам движок
-    G.pic = (k, t, tier) => { const key = k + t + tier; let u = pics.get(key); if (u) return u; const T0 = g.T, K = U[k], b = K.s || 1, o = { id: 3, k, w: K.w, sh: K.sh || (k === 'sword' && tier > 2 ? 1 : 0), ride: K.ride, x: 0, y: 0, z: 0, yaw: .55, ph: .8, v: 0, s: 1, at: K.w === 'bow' ? .3 : k === 'sword' ? .28 : 0, dr: K.w === 'bow' ? .9 : 0, an: 0, tier }, h = K.ride ? 1.75 : 1.32; g.T = { ...THEMES.meadow, sun: [.5, .7, .8], fogD: 0 }; g.begin(); pose(o, 0); flesh(g, TEAM[t], 1); gear(g, TEAM[t], o, 1); weapon(g, TEAM[t], o, 1, 0); if (tier > 2 && (k === 'sword' || k === 'spear')) cape(g, TEAM[t], o, 1, 0); if (K.ride) horse(g, TEAM[t], o, 0); const d = K.ride ? 5.4 : k === 'mage' ? 3.9 : 3.5; g.resize(Math.max(cv.width, 200), Math.max(cv.height, 256)); g.draw({ fov: .62, eye: [.5, h + .3, d], at: [.05, h - (K.ride ? .2 : .06), 0], up: [0, 1, 0], dist: 4 }, 0, 1, { W: 180, H: 230, clear: vec(t ? '#5a2430' : '#2c4f96') }); const c = document.createElement('canvas'); c.width = 180; c.height = 230; c.getContext('2d').drawImage(cv, 0, cv.height - 230, 180, 230, 0, 0, 180, 230); u = c.toDataURL('image/webp', .86); if (u.length < 99) u = c.toDataURL(); pics.set(key, u); g.T = T0; return u; };
+    G.pic = (k, t, tier) => { const key = k + t + tier; let u = pics.get(key); if (u) return u; const T0 = g.T, K = U[k], b = K.s || 1, o = { id: 3, k, w: K.w, sh: K.sh || (k === 'sword' && tier > 2 ? 1 : 0), ride: K.ride, x: 0, y: 0, z: 0, yaw: .55, ph: .8, v: 0, s: 1, at: K.w === 'bow' ? .3 : k === 'sword' ? .28 : 0, dr: K.w === 'bow' ? .9 : 0, an: 0, tier }, h = K.ride ? 1.75 : 1.32; g.T = { ...THEMES.meadow, sun: [.5, .7, .8], fogD: 0 }; g.begin(); pose(o, 0); o.team = t; body(g, o, 1, 0); if (K.ride) steed(g, o, 0); const d = K.ride ? 5.4 : k === 'mage' ? 3.9 : 3.5; g.resize(Math.max(cv.width, 200), Math.max(cv.height, 256)); g.draw({ fov: .62, eye: [.5, h + .3, d], at: [.05, h - (K.ride ? .2 : .06), 0], up: [0, 1, 0], dist: 4 }, 0, 1, { W: 180, H: 230, clear: vec(t ? '#5a2430' : '#2c4f96') }); const c = document.createElement('canvas'); c.width = 180; c.height = 230; c.getContext('2d').drawImage(cv, 0, cv.height - 230, 180, 230, 0, 0, 180, 230); u = c.toDataURL('image/webp', .86); if (u.length < 99) u = c.toDataURL(); pics.set(key, u); g.T = T0; return u; };
     G.told = (k, q) => { if (q) return !!S.told[k]; if (!S.told[k]) { S.told[k] = 1; api.put(); } };
     G.enter = cfg => { G.fight?.destroy(); api.timeScale = 1; api.stop = api.slowT = 0; const f = G.fight = new Fight(G, cfg, cfg.o); f.resize(); cfg.init?.(f.s); return f; };
     G.play = mk => { G.maker = mk; G.ui.clear(); api.pause(false); const f = G.enter(mk()); G.res = 0; if (f.cfg.camp && f.cfg.i === 0 && !S.st[0][0]) G.teach(f); };

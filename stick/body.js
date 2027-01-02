@@ -25,7 +25,9 @@ const K = new Float32Array(9);
 function key(list, t) { let i = 1; while (i < list.length - 1 && list[i][0] < t) i++; const a = list[i - 1], b = list[i], k = sm(clamp((t - a[0]) / (b[0] - a[0] || 1))); for (let q = 0; q < 9; q++) K[q] = a[q + 1] + (b[q + 1] - a[q + 1]) * k; }
 
 /* ---------- поза ---------- */
-let ox = 0, oy = 0, oz = 0, S = 1, rx = 0, rz = 0, fx = 0, fz = 0;
+import { body } from './model.js';
+export let TW = 0;
+let ox = 0, oy = 0, oz = 0, S = 1, rx = 0, rz = 0, fx = 0, fz = 0; export { fx, fz };
 const put = (i, r, u, f) => { const o = i * 3; P[o] = ox + (rx * r + fx * f) * S; P[o + 1] = oy + u * S; P[o + 2] = oz + (rz * r + fz * f) * S; };
 // локоть или колено: точка между a и b при длинах l1, l2, сгиб в сторону (hr, hu, hf)
 function bend(i, a, b, l1, l2, hr, hu, hf) {
@@ -38,7 +40,7 @@ export function pose(u, t) {
   if (u.at > 0) key(w.hit[(u.an || 0) % w.hit.length], u.at); else for (let i = 0; i < 9; i++) K[i] = w.idle[i] + (w.run[i] - w.idle[i]) * run;
   let hr = K[0], hu = K[1], hf = K[2], tw = K[6], ln = K[7], st = K[8]; const bl = u.bl || 0, air = u.air || 0, sw = sin(u.ph), cw = cos(u.ph); if (!(u.at > 0)) { hf += sw * .16 * run; hu += abs(sw) * .05 * run + br; tw += sw * .22 * run; }
   if (u.stun > 0) { ln = -.22 + sin(t * 9 + id) * .06; hu = -.42; hr = .42; hf = .05; }
-  const crouch = .05 + run * .05 + bl * .1 + (u.at > 0 ? st * .22 : 0) + abs(ln) * .05, bob = abs(cw) * .06 * run, hipU = (u.ride ? 1.32 : .93 - crouch) + bob + br * .5, cl = cos(ln), sl = sin(ln);
+  TW = tw; const crouch = .05 + run * .05 + bl * .1 + (u.at > 0 ? st * .22 : 0) + abs(ln) * .05, bob = abs(cw) * .06 * run, hipU = (u.ride ? 1.32 : .93 - crouch) + bob + br * .5, cl = cos(ln), sl = sin(ln);
   put(HIP, 0, hipU, st * .55 + (u.ride ? .02 : 0)); const nu = hipU + .5 * cl, nf = st * .55 + .5 * sl; put(NECK, 0, nu, nf); put(HEAD, tw * .03, nu + .29 * cos(ln * .5), nf + .29 * sin(ln * .7) + .02);
   const ct = cos(tw), s1 = sin(tw), q = (i, r, up, f) => put(i, r * ct + f * s1 * .55, nu + up, nf + f * ct + r * -s1 * .3 + f * (1 - ct) * .5);
   // оружие в правой руке
@@ -112,7 +114,7 @@ export function horse(g, T, u, t, f = 0) {
 const LINK = [[HEAD, NECK, .29], [NECK, HIP, .5], [NECK, ELL, .31], [ELL, HAL, .31], [NECK, ELR, .31], [ELR, HAR, .31], [HIP, KNL, .46], [KNL, FTL, .47], [HIP, KNR, .46], [KNR, FTR, .47]], STIFF = [[HEAD, HIP, .72], [KNL, KNR, .16], [ELL, ELR, .3], [NECK, KNL, .7], [NECK, KNR, .7], [HIP, FTL, .5], [HIP, FTR, .5]], RAD = [.19, .13, .12, .07, .07, .07, .07, .08, .07, .08, .07];
 export class Rag {
   // толчок (vx, vy, vz) достаётся точкам по-разному, поэтому тело закручивается
-  constructor(u, T, vx, vy, vz, hitY = 1.2) { this.p = P.slice(); this.o = P.slice(); this.T = T; this.s = u.s || 1; this.u = { k: u.k, tier: u.tier, w: u.w, id: u.id }; this.t = 0; this.rest = 0; this.done = false; this.yaw = u.yaw; const h = 1 / 60; for (let i = 0; i < 11; i++) { const dy = (P[i * 3 + 1] - (u.y || 0)) / this.s, k = .55 + .75 * max(0, 1 - abs(dy - hitY) / 1.1), r = () => (Math.random() - .5) * 1.4; this.o[i * 3] -= (vx * k + r()) * h; this.o[i * 3 + 1] -= (vy * (.7 + .5 * k) + r()) * h; this.o[i * 3 + 2] -= (vz * k + r()) * h; } }
+  constructor(u, T, vx, vy, vz, hitY = 1.2) { this.p = P.slice(); this.o = P.slice(); this.T = T; this.s = u.s || 1; this.u = { k: u.k, tier: u.tier, w: u.w, id: u.id, team: u.team }; this.t = 0; this.rest = 0; this.done = false; this.yaw = u.yaw; const h = 1 / 60; for (let i = 0; i < 11; i++) { const dy = (P[i * 3 + 1] - (u.y || 0)) / this.s, k = .55 + .75 * max(0, 1 - abs(dy - hitY) / 1.1), r = () => (Math.random() - .5) * 1.4; this.o[i * 3] -= (vx * k + r()) * h; this.o[i * 3 + 1] -= (vy * (.7 + .5 * k) + r()) * h; this.o[i * 3 + 2] -= (vz * k + r()) * h; } }
   push(x, z, r, v, up) { for (let i = 0; i < 11; i++) { const dx = this.p[i * 3] - x, dz = this.p[i * 3 + 2] - z, d = hypot(dx, dz); if (d < r) { const k = (1 - d / r) * v / 60; this.o[i * 3] -= dx / (d || 1) * k; this.o[i * 3 + 2] -= dz / (d || 1) * k; this.o[i * 3 + 1] -= up / 60 * (1 - d / r); this.rest = 0; this.done = false; } } }
   step(H) {
     const p = this.p, o = this.o, s = this.s; this.t += 1 / 60; if (this.done) return; let mv = 0; for (let i = 0; i < 33; i += 3) { const vx = (p[i] - o[i]) * .992, vy = (p[i + 1] - o[i + 1]) * .995, vz = (p[i + 2] - o[i + 2]) * .992; mv = max(mv, abs(vx) + abs(vy) + abs(vz)); o[i] = p[i]; o[i + 1] = p[i + 1]; o[i + 2] = p[i + 2]; p[i] += vx; p[i + 1] += vy - 17 / 3600; p[i + 2] += vz; }
@@ -123,5 +125,5 @@ export class Rag {
     if (mv < .006) { if (++this.rest > 20) this.done = true; } else this.rest = 0; if (this.t > 7) this.done = true;
   }
   link(a, b, l, mn) { const p = this.p, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], d = hypot(dx, dy, dz) || 1e-4; if (mn && d >= l) return; const k = (d - l) / d * .5; p[a] += dx * k; p[a + 1] += dy * k; p[a + 2] += dz * k; p[b] -= dx * k; p[b + 1] -= dy * k; p[b + 2] -= dz * k; }
-  draw(g, sink = 0) { for (let i = 0; i < 33; i++) P[i] = this.p[i] - (i % 3 === 1 ? sink : 0); fx = sin(this.yaw); fz = cos(this.yaw); rx = -fz; rz = fx; flesh(g, this.T, this.s); gear(g, this.T, this.u, this.s, 0, 1); }
+  draw(g, sink = 0, e = 0, near = 0) { for (let i = 0; i < 33; i++) P[i] = this.p[i] - (i % 3 === 1 ? sink : 0); fx = sin(this.yaw); fz = cos(this.yaw); rx = -fz; rz = fx; body(g, this.u, this.s, 0, 0, e && hypot(P[0] - e[0], P[1] - e[1], P[2] - e[2]) < near * .8 ? 0 : 1, { rag: 1 }); }
 }

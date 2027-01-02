@@ -1,7 +1,8 @@
 // Крепости, шахты, деревья и прочее неподвижное. Запоминается один раз (bake) и копируется в кадр
 import { rgba } from './gl.js';
 import { WALL, STAT, MINES, GATE, TOW, F } from './content.js';
-import { TEAM, pose, flesh, gear, weapon } from './body.js';
+import { TEAM, pose } from './body.js';
+import { body } from './model.js';
 import { rng } from './sim.js';
 const { sin, cos, PI, max, min, abs } = Math, TAU = PI * 2;
 export const STONE = { meadow: ['#a9a396', '#c2bbab', '#8a8578'], desert: ['#d3ac73', '#e6c48c', '#b58d58'], snow: ['#9fabc4', '#c3cee2', '#7f8ba6'], swamp: ['#6f7a66', '#8a957c', '#545e4e'], ash: ['#4f4549', '#65585b', '#3a3236'] };
@@ -16,7 +17,7 @@ export function castle(g, t, L, c, th) {
   const zs = W(STAT); g.boxy(0, .3, zs, 3.4, .6, 3.4, S[2]); g.boxy(0, .85, zs, 2.5, .6, 2.5, S[1]); g.boxy(0, 1.3, zs, 1.9, .3, 1.9, C.gold); for (const [x, r] of [[-7, 1.5], [7.2, 2.4], [-9.5, 4.6], [4.6, 5.4]]) { const y = W(r); g.cap(x, .55, y, 1.45, x, 2.6, y, .06, r < 3 ? C.main : C.main2); g.cap(x, 2.4, y, .05, x, 3.2, y, .04, wd); }
 }
 // статуя короля цвета золота; трескается по мере урона
-export function statue(g, t, L, k, time) { const C = TEAM[t], G = { ...C, body: C.gold, main: C.gold, main2: C.gold, steel: C.gold, leather: C.gold, wood: C.gold }, u = { x: 0, y: 1.45 - (1 - k) * .3, z: t ? L - STAT : STAT, yaw: t ? PI : 0, ph: 0, v: 0, s: 2.1, w: 'sword', at: .3, an: 0, k: 'sword', tier: 2, id: 0, sh: 0 }; if (k <= 0) return; pose(u, 0); flesh(g, G, 2.1, 0, 0, C.gold); gear(g, G, u, 2.1); weapon(g, G, u, 2.1, 0); }
+export function statue(g, t, L, k, time) { const C = TEAM[t], G = { ...C, body: C.gold, main: C.gold, main2: C.gold, steel: C.gold, leather: C.gold, wood: C.gold }, u = { x: 0, y: 1.45 - (1 - k) * .3, z: t ? L - STAT : STAT, yaw: t ? PI : 0, ph: 0, v: 0, s: 2.1, w: 'sword', at: .3, an: 0, k: 'sword', tier: 2, id: 0, sh: 0 }; if (k <= 0) return; u.team = t; u.tier = 3; u.v = 0; pose(u, 0); body(g, u, 2.1, 0, 0, 0, { pal: 4 }); }
 export function mines(g, t, L, th) { const S = STONE[th].map(x => rgba(x)), Au = rgba('#eeb23a', .8), R = rng(9 + t); for (const m of MINES) { const x = m[0], z = t ? L - m[1] : m[1]; for (let i = 0; i < 11; i++) { const a = R() * TAU, r = R() * .95; g.ball(x + cos(a) * r, .18 + (1 - r) * .75 * R(), z + sin(a) * r, .32 + R() * .34, S[i % 3]); } for (let i = 0; i < 13; i++) { const a = R() * TAU, r = .2 + R() * .95; g.ball(x + cos(a) * r, .3 + (1.1 - r) * .95, z + sin(a) * r, .14 + R() * .16, Au); } } }
 // окрестности
 export function decor(g, T, th, L, H, seed = 3) {
